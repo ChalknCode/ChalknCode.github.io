@@ -14,7 +14,8 @@
   <style>
     @font-face {
       font-family: 'ChenYuluoyan';
-      src: url('fonts/ChenYuluoyan-Thin-subset.woff2') format('woff2');
+      src: url('fonts/ChenYuluoyan-Thin-subset.woff2') format('woff2'),
+           url('https://chalkncode.github.io/fonts/ChenYuluoyan-Thin-subset.woff2') format('woff2');
       font-weight: 400;
       font-style: normal;
       font-display: swap;
@@ -792,11 +793,12 @@
       applySize();
       bindEvents();
       bindGateEvents();
+      render();
       if (document.fonts && document.fonts.load) {
         try {
           await Promise.race([
-            document.fonts.load('1em ChenYuluoyan'),
-            new Promise((r) => setTimeout(r, 2500))
+            document.fonts.load('1em ChenYuluoyan', '歡迎來到805相簿'),
+            new Promise((r) => setTimeout(r, 5000))
           ]);
         } catch (e) {}
       }

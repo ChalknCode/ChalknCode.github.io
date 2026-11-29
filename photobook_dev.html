@@ -14,7 +14,8 @@
   <style>
     @font-face {
       font-family: 'ChenYuluoyan';
-      src: url('fonts/ChenYuluoyan-Thin-subset.woff2') format('woff2');
+      src: url('fonts/ChenYuluoyan-Thin-subset.woff2') format('woff2'),
+           url('https://chalkncode.github.io/fonts/ChenYuluoyan-Thin-subset.woff2') format('woff2');
       font-weight: 400;
       font-style: normal;
       font-display: swap;
@@ -184,16 +185,16 @@
     .book.single .ribbon { display: none; }
 
     /* ───────── 扉頁（老師精選拍立得 ＋ 寫在前面） ───────── */
-    .page.preface { padding: 1.75em 2.1em 2.3em; gap: .6em; align-items: center; }
+    .page.preface { padding: 1.45em 2em 2.15em; gap: .42em; align-items: center; }
     .preface-head {
       align-self: stretch; display: flex; align-items: center; justify-content: space-between;
       font-family: var(--hand); -webkit-text-stroke: .03em currentColor;
-      font-size: 1.28em; color: var(--rose); letter-spacing: .1em;
-      border-bottom: .07em dashed rgba(194,81,106,.32); padding-bottom: .22em; flex-shrink: 0;
+      font-size: 1.25em; color: var(--rose); letter-spacing: .1em;
+      border-bottom: .07em dashed rgba(194,81,106,.32); padding-bottom: .18em; flex-shrink: 0;
     }
     .preface-head small { font-size: .78em; color: #8c827a; letter-spacing: .06em; }
     .polaroid-stage {
-      position: relative; width: 84%; max-width: 21em; margin: .35em auto .15em;
+      position: relative; width: 80%; max-width: 19.6em; margin: .25em auto .08em;
       flex-shrink: 0; user-select: none;
     }
     .polaroid-back {
@@ -204,7 +205,7 @@
     .polaroid-back.b1 { transform: rotate(-3.4deg) translate(-.25em, .12em); }
     .polaroid-back.b2 { transform: rotate(2.8deg) translate(.28em, .16em); }
     .polaroid-card {
-      position: relative; background: #fff; padding: .58em .58em .48em; border-radius: .35em;
+      position: relative; background: #fff; padding: .52em .52em .42em; border-radius: .35em;
       box-shadow: 0 .35em 1.2em rgba(60,40,30,.16), 0 0 0 .06em rgba(60,40,30,.06);
       transform: rotate(-.8deg); transition: transform .25s ease;
     }
@@ -216,7 +217,7 @@
       100% { transform: rotate(-.8deg) scale(1); }
     }
     .washi-tape {
-      position: absolute; top: -.52em; left: 50%; width: 5.4em; height: 1.15em;
+      position: absolute; top: -.48em; left: 50%; width: 5.2em; height: 1.08em;
       transform: translateX(-50%) rotate(-2deg); z-index: 3; pointer-events: none;
       background: repeating-linear-gradient(45deg, rgba(231,160,178,.58) 0 6px, rgba(244,198,210,.58) 6px 12px);
       box-shadow: 0 .08em .2em rgba(80,40,50,.12);
@@ -224,7 +225,7 @@
       border-right: .12em dotted rgba(255,255,255,.85);
     }
     .polaroid-photo {
-      position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: .18em;
+      position: relative; width: 100%; aspect-ratio: 16 / 9.6; border-radius: .18em;
       background: linear-gradient(135deg, #f3e3e7, #e4e8f5); overflow: hidden;
       display: flex; align-items: center; justify-content: center; color: rgba(120,100,105,.45);
       cursor: pointer;
@@ -233,11 +234,11 @@
     .polaroid-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
     .polaroid-bar {
       display: flex; align-items: center; justify-content: space-between; gap: .4em;
-      padding: .38em .2em 0; min-height: 1.75em;
+      padding: .32em .2em 0; min-height: 1.65em;
     }
     .polaroid-cap {
       font-family: var(--hand); -webkit-text-stroke: .025em currentColor;
-      font-size: 1.18em; color: #3d3834; line-height: 1.2;
+      font-size: 1.15em; color: #3d3834; line-height: 1.2;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .polaroid-nav {
@@ -253,25 +254,25 @@
     .pol-count { font-variant-numeric: tabular-nums; padding: 0 .15em; }
     .preface-notes {
       flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column;
-      gap: .52em; overflow-y: auto; scrollbar-width: none; padding: .1em .15em;
+      gap: .38em; overflow-y: auto; scrollbar-width: none; padding: .05em .15em .15em;
     }
     .preface-notes::-webkit-scrollbar { display: none; }
     .preface-common {
       flex-shrink: 0; font-family: var(--hand); -webkit-text-stroke: .028em currentColor;
-      font-size: 1.26em; line-height: 1.38; color: #3a3430; letter-spacing: .04em;
-      white-space: pre-line; padding: .1em .25em;
+      font-size: 1.2em; line-height: 1.32; color: #3a3430; letter-spacing: .04em;
+      white-space: pre-line; padding: .04em .2em;
     }
     .preface-role-box {
-      flex-shrink: 0; position: relative; border-radius: .65em; padding: .58em .85em .62em;
+      flex-shrink: 0; position: relative; border-radius: .65em; padding: .46em .78em .5em;
       background: rgba(194,81,106,.065); border: .08em dashed rgba(194,81,106,.38);
-      display: flex; flex-direction: column; gap: .22em;
+      display: flex; flex-direction: column; gap: .18em;
     }
     .preface-role-box.student {
       background: rgba(92,107,192,.075); border-color: rgba(92,107,192,.4);
     }
     .preface-role-tag {
-      align-self: flex-start; font-size: .72em; font-weight: 600; letter-spacing: .08em;
-      padding: .14em .7em; border-radius: 999px;
+      align-self: flex-start; font-size: .7em; font-weight: 600; letter-spacing: .08em;
+      padding: .12em .65em; border-radius: 999px;
       background: rgba(194,81,106,.15); color: var(--rose);
     }
     .preface-role-box.student .preface-role-tag {
@@ -279,13 +280,13 @@
     }
     .preface-role-text {
       font-family: var(--hand); -webkit-text-stroke: .025em currentColor;
-      font-size: 1.2em; line-height: 1.36; color: #4a433f; letter-spacing: .04em;
+      font-size: 1.15em; line-height: 1.32; color: #4a433f; letter-spacing: .04em;
       white-space: pre-line;
     }
     .preface-sign {
       flex-shrink: 0; align-self: flex-end; font-family: var(--hand);
-      -webkit-text-stroke: .03em currentColor; font-size: 1.22em; color: var(--rose);
-      letter-spacing: .08em; margin-top: auto; padding-right: .2em;
+      -webkit-text-stroke: .03em currentColor; font-size: 1.18em; color: var(--rose);
+      letter-spacing: .08em; margin-top: auto; padding: 0 .2em .1em 0;
     }
     .book.single .page.preface { padding: 1.45em 1.35em 2.3em; gap: .48em; }
     .book.single .polaroid-stage { width: 88%; }
@@ -526,7 +527,7 @@
         ? normalized
         : normalized.filter((r) => r['家長顯示'] === true);
 
-      return { status: 'success', role: roleName, rows: filtered };
+      return { status: 'success', role: roleName, rows: filtered, rawRows: rawRows };
     }
 
     async function fetchPhotobook(roleName, passphrase) {
@@ -536,7 +537,7 @@
         if (roleName === 'student' && passphrase !== DEMO_PASSPHRASE && passphrase !== '805') {
           return { status: 'error', message: '通關密語不正確（示範模式請輸入 demo 或 805）' };
         }
-        return { status: 'success', rows: DEMO_ROWS.filter((r) => roleName === 'student' || r['家長顯示'] === true) };
+        return { status: 'success', rows: DEMO_ROWS.filter((r) => roleName === 'student' || r['家長顯示'] === true), rawRows: DEMO_ROWS };
       }
       // 先嘗試呼叫 Apps Script API；若 Apps Script 尚未更新部署 getPhotobook，自動退回直接讀取試算表
       if (typeof CONFIG !== 'undefined' && CONFIG.API_URL) {
@@ -547,6 +548,16 @@
           });
           const data = await res.json();
           if (data && (data.status === 'success' || (data.message && (String(data.message).includes('密語') || String(data.message).includes('嘗試次數'))))) {
+            // 若後端尚未重新部署新版 preface 欄位（或後端讀到的 preface 為空），自動補抓試算表「相簿」分頁以讀取精選照片與導師的話
+            const pf = data.preface;
+            const hasPfData = pf && ((pf.photos && pf.photos.length) || pf.commonText || pf.parentText || pf.studentText);
+            if (data.status === 'success' && !hasPfData && typeof fetchSheetData === 'function') {
+              try {
+                const sheetName = (typeof CONFIG !== 'undefined' && CONFIG.SHEETS && CONFIG.SHEETS.GALLERY) ? CONFIG.SHEETS.GALLERY : '相簿';
+                const sheetRows = await fetchSheetData(sheetName);
+                if (sheetRows && sheetRows.length) data.rawRows = sheetRows;
+              } catch (e2) {}
+            }
             return data;
           }
         } catch (e) {
@@ -619,10 +630,14 @@
       }
 
       // 若直接從試算表列讀取，也支援「精選照片」、「共同的話」、「給家長的話」、「給學生的話」欄位
-      (rows || []).forEach((r) => {
-        const pRaw = r['精選照片'] || r['老師精選'] || '';
-        const pItem = parsePhotoItem(pRaw, String(r['精選說明'] || '').trim());
-        if (pItem) photos.push(pItem);
+      const sourceRows = (res && res.rawRows && res.rawRows.length) ? res.rawRows : (rows || []);
+      const needPhotosFromRows = photos.length === 0;
+      sourceRows.forEach((r) => {
+        if (needPhotosFromRows) {
+          const pRaw = r['精選照片'] || r['老師精選'] || '';
+          const pItem = parsePhotoItem(pRaw, String(r['精選說明'] || '').trim());
+          if (pItem) photos.push(pItem);
+        }
         if (!commonText && (r['共同的話'] || r['寫在前面'])) commonText = String(r['共同的話'] || r['寫在前面']).trim();
         if (!parentText && r['給家長的話']) parentText = String(r['給家長的話']).trim();
         if (!studentText && (r['給學生的話'] || r['給同學的話'])) studentText = String(r['給學生的話'] || r['給同學的話']).trim();
@@ -1063,11 +1078,12 @@
       applySize();
       bindEvents();
       bindGateEvents();
+      render();
       if (document.fonts && document.fonts.load) {
         try {
           await Promise.race([
-            document.fonts.load('1em ChenYuluoyan'),
-            new Promise((r) => setTimeout(r, 2500))
+            document.fonts.load('1em ChenYuluoyan', '歡迎來到805相簿'),
+            new Promise((r) => setTimeout(r, 5000))
           ]);
         } catch (e) {}
       }
