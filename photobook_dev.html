@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
-  <title>805 班級相簿</title>
+  <title>【測試版】805 班級相簿</title>
   <link rel="icon" href="images/logo.png" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -395,9 +395,19 @@
       .book, .leaf, .base { transition-duration: .01s !important; }
       .cover-hint span { animation: none; }
     }
+    .dev-badge {
+      position: fixed; top: 14px; left: 14px; z-index: 7000;
+      display: inline-flex; align-items: center; gap: .35em;
+      padding: .32em .8em; border-radius: 999px;
+      background: #4e5ba6; color: #fff;
+      font-size: 13px; font-weight: 600; letter-spacing: .08em;
+      box-shadow: 0 3px 10px rgba(78,91,166,.28);
+      pointer-events: none; user-select: none;
+    }
   </style>
 </head>
 <body>
+  <div class="dev-badge">🧪 測試版</div>
   <div class="overlay-msg" id="msg"><div class="spin"></div><div>正在翻開相簿…</div></div>
 
   <div class="stage" id="stage">
