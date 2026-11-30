@@ -491,6 +491,31 @@
     ];
 
     /* ============ 索取相簿資料（優先透過 Apps Script，若尚未更新則直接讀取試算表） ============ */
+    const PREFACE_COL_NAMES = ['精選照片', '老師精選', '精選說明', '共同的話', '寫在前面', '給家長的話', '給學生的話', '給同學的話', '署名'];
+    function hasPrefaceCols(rows) {
+      if (!rows || !rows.length) return false;
+      return rows.some((r) => Object.keys(r).some((k) => PREFACE_COL_NAMES.includes(String(k).trim())));
+    }
+    async function fetchPrefaceSheetRows(fallbackAlbumRows) {
+      if (typeof fetchSheetData === 'function') {
+        for (const tabName of ['相簿扉頁', '相簿設定']) {
+          try {
+            const tabRows = await fetchSheetData(tabName);
+            if (hasPrefaceCols(tabRows)) return tabRows;
+          } catch (e) {}
+        }
+      }
+      if (hasPrefaceCols(fallbackAlbumRows)) return fallbackAlbumRows;
+      if (typeof fetchSheetData === 'function') {
+        try {
+          const sheetName = (typeof CONFIG !== 'undefined' && CONFIG.SHEETS && CONFIG.SHEETS.GALLERY) ? CONFIG.SHEETS.GALLERY : '相簿';
+          const albumRows = await fetchSheetData(sheetName);
+          if (hasPrefaceCols(albumRows)) return albumRows;
+        } catch (e) {}
+      }
+      return fallbackAlbumRows || [];
+    }
+
     async function fetchPhotobookFromSheet(roleName, passphrase) {
       const sheetName = (typeof CONFIG !== 'undefined' && CONFIG.SHEETS && CONFIG.SHEETS.GALLERY) ? CONFIG.SHEETS.GALLERY : '相簿';
       const rawRows = await fetchSheetData(sheetName);
@@ -537,7 +562,8 @@
         ? normalized
         : normalized.filter((r) => r['家長顯示'] === true);
 
-      return { status: 'success', role: roleName, rows: filtered, rawRows: rawRows };
+      const prefaceRows = await fetchPrefaceSheetRows(rawRows);
+      return { status: 'success', role: roleName, rows: filtered, rawRows: prefaceRows };
     }
 
     async function fetchPhotobook(roleName, passphrase) {
@@ -558,15 +584,10 @@
           });
           const data = await res.json();
           if (data && (data.status === 'success' || (data.message && (String(data.message).includes('密語') || String(data.message).includes('嘗試次數'))))) {
-            // 若後端尚未重新部署新版 preface 欄位（或後端讀到的 preface 為空），自動補抓試算表「相簿」分頁以讀取精選照片與導師的話
-            const pf = data.preface;
-            const hasPfData = pf && ((pf.photos && pf.photos.length) || pf.commonText || pf.parentText || pf.studentText);
-            if (data.status === 'success' && !hasPfData && typeof fetchSheetData === 'function') {
-              try {
-                const sheetName = (typeof CONFIG !== 'undefined' && CONFIG.SHEETS && CONFIG.SHEETS.GALLERY) ? CONFIG.SHEETS.GALLERY : '相簿';
-                const sheetRows = await fetchSheetData(sheetName);
-                if (sheetRows && sheetRows.length) data.rawRows = sheetRows;
-              } catch (e2) {}
+            // 自動讀取「相簿扉頁」（或「相簿設定」／「相簿」）分頁以取得精選照片與多段導師的話
+            if (data.status === 'success') {
+              const sheetRows = await fetchPrefaceSheetRows(null);
+              if (sheetRows && sheetRows.length) data.rawRows = sheetRows;
             }
             return data;
           }
@@ -639,20 +660,31 @@
         sign = String(apiPref.sign || '').trim();
       }
 
-      // 若直接從試算表列讀取，也支援「精選照片」、「共同的話」、「給家長的話」、「給學生的話」欄位
+      // 若直接從試算表列讀取（「相簿扉頁」／「相簿設定」／「相簿」），支援多列自動合併成多段文字！
       const sourceRows = (res && res.rawRows && res.rawRows.length) ? res.rawRows : (rows || []);
-      const needPhotosFromRows = photos.length === 0;
-      sourceRows.forEach((r) => {
-        if (needPhotosFromRows) {
+      if (hasPrefaceCols(sourceRows)) {
+        photos.length = 0; // 以試算表扉頁分頁的資料為最優先
+        const commonList = [];
+        const parentList = [];
+        const studentList = [];
+        let rowSign = '';
+        sourceRows.forEach((r) => {
           const pRaw = r['精選照片'] || r['老師精選'] || '';
           const pItem = parsePhotoItem(pRaw, String(r['精選說明'] || '').trim());
           if (pItem) photos.push(pItem);
-        }
-        if (!commonText && (r['共同的話'] || r['寫在前面'])) commonText = String(r['共同的話'] || r['寫在前面']).trim();
-        if (!parentText && r['給家長的話']) parentText = String(r['給家長的話']).trim();
-        if (!studentText && (r['給學生的話'] || r['給同學的話'])) studentText = String(r['給學生的話'] || r['給同學的話']).trim();
-        if (!sign && r['署名']) sign = String(r['署名']).trim();
-      });
+          const cVal = String(r['共同的話'] || r['寫在前面'] || '').trim();
+          if (cVal) commonList.push(cVal);
+          const pVal = String(r['給家長的話'] || '').trim();
+          if (pVal) parentList.push(pVal);
+          const sVal = String(r['給學生的話'] || r['給同學的話'] || '').trim();
+          if (sVal) studentList.push(sVal);
+          if (!rowSign && r['署名']) rowSign = String(r['署名']).trim();
+        });
+        if (commonList.length) commonText = commonList.join('\n');
+        if (parentList.length) parentText = parentList.join('\n');
+        if (studentList.length) studentText = studentList.join('\n');
+        if (rowSign) sign = rowSign;
+      }
 
       // 測試頁預設預覽：若試算表還沒填精選照片／文字，自動挑現有相簿封面與範例文字呈現效果
       if (!photos.length) {
