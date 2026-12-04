@@ -473,6 +473,19 @@
                             <input type="number" id="input-signature-height" value="140" min="50" max="400" step="10" class="layout-pref-input w-full px-2 py-1 border border-indigo-200 rounded-lg text-center text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-indigo-400 shadow-sm">
                         </div>
                     </div>
+
+                    <!-- 抽獎點數與獎項小區塊開關（不受比例鎖定限制，可隨時一鍵顯示/隱藏） -->
+                    <div class="mt-2 pt-2 border-t border-indigo-200/70 flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="input-show-lottery" checked class="w-3.5 h-3.5 accent-indigo-600 rounded cursor-pointer">
+                            <span class="text-[11px] font-bold text-indigo-900">顯示抽獎點數與獎項區</span>
+                        </label>
+                        <div class="flex items-center gap-1 shrink-0" title="集滿幾點可抽 1 次">
+                            <span class="text-[10px] text-indigo-600 font-bold">每抽</span>
+                            <input type="number" id="input-lottery-cost" value="40" min="1" max="500" class="w-11 px-1 py-0.5 border border-indigo-200 rounded text-center text-[11px] font-bold bg-white outline-none focus:ring-1 focus:ring-indigo-400">
+                            <span class="text-[10px] text-indigo-600 font-bold">點</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="bg-rose-50/40 p-3 rounded-2xl border border-rose-200/70 space-y-2">
@@ -670,6 +683,9 @@
 
                     <!-- 🌟 動態週次內容容器（可渲染 1 週、2 週、3 週、或 4 週！） -->
                     <div id="weeks-render-container"></div>
+
+                    <!-- 🎁 抽獎點數與獎項兌換小區塊（彩色電子檔＋黑白列印雙友善設計，可於左側一鍵開關） -->
+                    <div id="lottery-render-container" class="hidden"></div>
                     
                     <!-- 底部簽名與評語區 -->
                     <div id="signature-container" class="grid gap-3 mt-2.5 w-full items-stretch">
@@ -857,6 +873,8 @@
                 flexStudent: getEl('input-flex-student') ? getEl('input-flex-student').value : '25',
                 flexParent: getEl('input-flex-parent') ? getEl('input-flex-parent').value : '30',
                 sigHeight: getEl('input-signature-height') ? getEl('input-signature-height').value : '140',
+                showLottery: getEl('input-show-lottery') ? getEl('input-show-lottery').checked : true,
+                lotteryCost: getEl('input-lottery-cost') ? getEl('input-lottery-cost').value : '40',
                 locked: nextLocked
             };
             localStorage.setItem(LAYOUT_PREFS_KEY, JSON.stringify(prefs));
@@ -882,6 +900,8 @@
         if (lp.flexStudent && getEl('input-flex-student')) getEl('input-flex-student').value = lp.flexStudent;
         if (lp.flexParent && getEl('input-flex-parent')) getEl('input-flex-parent').value = lp.flexParent;
         if (lp.sigHeight && getEl('input-signature-height')) getEl('input-signature-height').value = lp.sigHeight;
+        if (lp.showLottery !== undefined && getEl('input-show-lottery')) getEl('input-show-lottery').checked = !!lp.showLottery;
+        if (lp.lotteryCost && getEl('input-lottery-cost')) getEl('input-lottery-cost').value = lp.lotteryCost;
         applyLayoutLockUI(!!lp.locked);
     }
 
@@ -2073,6 +2093,102 @@
         </div>`;
     }
 
+    /* ============ 5-2. 抽獎點數與兌換區塊（彩色電子檔＋黑白列印雙友善設計） ============ */
+    function buildLotteryBlockHTML(stu) {
+        const showBox = getEl('input-show-lottery') ? getEl('input-show-lottery').checked : true;
+        if (!showBox || !stu) return '';
+
+        const costPerDraw = Math.max(1, parseFloat(getEl('input-lottery-cost') ? getEl('input-lottery-cost').value : 40) || 40);
+        // 剩餘可抽點數：優先採用後端計算/試算表欄位；若尚未部署新版 GS 則以 (目前總積分 - 初始分數) 自動推算
+        const initScore = stu.initialScore !== undefined ? Number(stu.initialScore) : 100;
+        const latestTotal = stu.finalTotalScore !== undefined ? Number(stu.finalTotalScore) : Number(stu.totalScore || 0);
+        const spent = Number(stu.lotterySpent || 0);
+        const rawAvail = (stu.lotteryAvailable !== undefined && stu.lotteryAvailable !== null)
+            ? Number(stu.lotteryAvailable)
+            : parseFloat((latestTotal - initScore - spent).toFixed(1));
+        const avail = isNaN(rawAvail) ? 0 : parseFloat(rawAvail.toFixed(1));
+        const draws = avail >= costPerDraw ? Math.floor(avail / costPerDraw) : 0;
+        const prizes = Array.isArray(stu.lotteryPrizes) ? stu.lotteryPrizes : [];
+
+        // 左側點數區：彩色清晰美觀，黑白列印下透過「粗實線 vs 虛線」與文字深淺依然一目了然
+        let leftBg = 'bg-slate-50';
+        let ptsColor = 'text-slate-900';
+        let subHintText = '';
+        let subHintClass = 'text-slate-600';
+        let badgeHtml = '';
+
+        if (avail < 0) {
+            leftBg = 'bg-red-50';
+            ptsColor = 'text-red-700';
+            subHintText = `需先補回 ${Math.abs(avail)} 點`;
+            subHintClass = 'text-red-700 font-bold';
+            badgeHtml = `<span class="auto-width-force adjust-baseline inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-black bg-red-100 text-red-800 border-[1.5px] border-red-700 leading-tight">尚不可抽</span>`;
+        } else if (draws >= 1) {
+            leftBg = 'bg-emerald-50';
+            ptsColor = 'text-emerald-800';
+            subHintText = `每 ${costPerDraw} 點抽 1 次`;
+            subHintClass = 'text-slate-700 font-medium';
+            badgeHtml = `<span class="auto-width-force adjust-baseline inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-black bg-emerald-100 text-emerald-900 border-[1.5px] border-emerald-700 leading-tight">可抽 ${draws} 抽</span>`;
+        } else {
+            leftBg = 'bg-slate-50';
+            ptsColor = 'text-slate-800';
+            const need = parseFloat((costPerDraw - avail).toFixed(1));
+            subHintText = `再累積 ${need} 點可抽`;
+            subHintClass = 'text-slate-600 font-medium';
+            badgeHtml = `<span class="auto-width-force adjust-baseline inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-bold bg-white text-slate-700 border border-dashed border-slate-500 leading-tight">累積中</span>`;
+        }
+
+        // 右側獎項清單：
+        // - 未兌換：琥珀淡底 ＋ 1.5px 粗實線外框 ＋ 粗黑字 ＋ 白底黑框空白方格（黑白影印也超醒目，紙本可直接手打勾）
+        // - 已兌換：淺灰底 ＋ 1px 虛線外框 ＋ 灰字刪除線 ＋ 實心深灰底白色打勾 ✓（黑白影印與未兌換對比鮮明）
+        const unredeemedCount = prizes.filter(p => !p.redeemed).length;
+        const countLabel = prizes.length === 0
+            ? '尚未抽獎'
+            : `共 ${prizes.length} 項・${unredeemedCount} 項未兌換`;
+
+        let prizesHtml = '';
+        if (prizes.length === 0) {
+            prizesHtml = `<span class="adjust-baseline text-[12px] text-slate-400 font-medium">目前尚無抽中獎項紀錄，集滿 ${costPerDraw} 點即可抽獎</span>`;
+        } else {
+            prizesHtml = prizes.map(p => {
+                const label = escHtml(p.prize || '');
+                if (p.redeemed) {
+                    return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-medium bg-slate-50 text-slate-500 border border-dashed border-slate-400 leading-snug">
+                        <span class="adjust-baseline line-through">${label}</span>
+                        <span class="inline-flex items-center justify-center w-[13px] h-[13px] rounded-[2px] bg-slate-600 border border-slate-700 text-white text-[10px] font-black leading-none">✓</span>
+                    </span>`;
+                }
+                return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-bold bg-amber-50 text-slate-900 border-[1.5px] border-amber-700 leading-snug">
+                    <span class="adjust-baseline">${label}</span>
+                    <span class="inline-block w-[13px] h-[13px] rounded-[2px] bg-white border-[1.5px] border-slate-900"></span>
+                </span>`;
+            }).join('');
+        }
+
+        return `
+        <div class="w-full mb-2.5 rounded-lg overflow-hidden border-[2px] border-slate-600 bg-white">
+            <div class="flex items-stretch">
+                <div class="w-[215px] shrink-0 px-3 py-2 flex items-center justify-between border-r-[1.5px] border-slate-300 ${leftBg}">
+                    <div class="auto-width-force">
+                        <div class="auto-width-force adjust-baseline text-[11.5px] font-extrabold text-slate-800 leading-tight">可抽獎點數</div>
+                        <div class="auto-width-force adjust-baseline text-[10.5px] mt-0.5 leading-tight ${subHintClass}">${subHintText}</div>
+                    </div>
+                    <div class="text-right auto-width-force">
+                        <div class="auto-width-force adjust-baseline text-xl font-black font-comfortaa leading-none ${ptsColor}">${avail}</div>
+                        <div>${badgeHtml}</div>
+                    </div>
+                </div>
+                <div class="flex-1 px-3 py-2 flex flex-col justify-center bg-white min-w-0">
+                    <div class="flex items-center justify-between mb-1 gap-2">
+                        <span class="auto-width-force adjust-baseline text-[11px] font-extrabold text-slate-700 leading-none">已抽中獎項（後方方塊代表兌換狀態）</span>
+                        <span class="auto-width-force adjust-baseline text-[10.5px] font-bold text-slate-500 leading-none">${countLabel}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 items-center">${prizesHtml}</div>
+                </div>
+            </div>
+        </div>`;
+    }
+
     function updatePreview(overrideChunkIdx) {
         if (!weeksList.length) return;
         const seat = getEl('input-seat') ? getEl('input-seat').value : '1';
@@ -2105,6 +2221,16 @@
 
         const container = getEl('weeks-render-container');
         container.innerHTML = chunkWeeks.map(w => buildWeekBlockHTML(w, seat, chunkWeeks.length)).join('');
+
+        // 渲染抽獎點數與獎項兌換小區塊（位於每日紀錄表格下方、導師的話／簽名區上方）
+        const lotteryBox = getEl('lottery-render-container');
+        if (lotteryBox) {
+            const lastChunkWeek = chunkWeeks[chunkWeeks.length - 1] || weeksList[weeksList.length - 1];
+            const stuLatest = (lastChunkWeek && lastChunkWeek.students && lastChunkWeek.students[seat]) || stu;
+            const lotteryHtml = buildLotteryBlockHTML(stuLatest);
+            lotteryBox.innerHTML = lotteryHtml;
+            lotteryBox.classList.toggle('hidden', !lotteryHtml);
+        }
     }
 
     /* ============ 6. 切換週數 (1~4週) 與分頁方式 ============ */
@@ -2370,7 +2496,7 @@
     function collectReportTextsByFont(targetSeats) {
         const seatSet = Array.isArray(targetSeats) ? new Set(targetSeats.map(String)) : null;
         const sansChunks = [
-            '0123456789+-/.:~#%()[]【】「」『』、，。！？：；｜星期一二三四五六日週第學年度上下班級生活計點報表座號姓名統計區間加扣淨總積分排名導師學生確認家長的話簽名本無紀錄正常出勤病事公喪假早退補',
+            '0123456789+-/.:~#%()[]【】「」『』、，。！？：；｜星期一二三四五六日週第學年度上下班級生活計點報表座號姓名統計區間加扣淨總積分排名導師學生確認家長的話簽名本無紀錄正常出勤病事公喪假早退補可抽獎點數每抽次已中獎項後方方塊代表兌換狀態共未需先補回尚不累積再目前集滿即✓',
             getEl('input-semester') ? getEl('input-semester').value : ''
         ];
         const hwChunks = [
@@ -2399,6 +2525,9 @@
                 if (s.comment) hwChunks.push(stripHtmlToPlain(s.comment));
                 Object.values(s.records || {}).forEach(arr => {
                     (arr || []).forEach(r => sansChunks.push(r.reason || '', r.remarks || ''));
+                });
+                (s.lotteryPrizes || []).forEach(p => {
+                    sansChunks.push(p.prize || '', p.remarks || '', p.date || '');
                 });
             });
         });
@@ -2803,6 +2932,12 @@
             getEl(`input-flex-${k}`).addEventListener('input', () => { updateFlex(); saveLayoutPrefs(); });
         });
         getEl('input-signature-height').addEventListener('input', () => { updateFlex(); saveLayoutPrefs(); });
+        if (getEl('input-show-lottery')) {
+            getEl('input-show-lottery').addEventListener('change', () => { updatePreview(); saveLayoutPrefs(); });
+        }
+        if (getEl('input-lottery-cost')) {
+            getEl('input-lottery-cost').addEventListener('input', () => { updatePreview(); saveLayoutPrefs(); });
+        }
 
         if (getEl('btn-confirm-layout')) {
             getEl('btn-confirm-layout').addEventListener('click', () => {
