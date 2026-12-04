@@ -434,10 +434,11 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="col-span-2">
-                            <label class="block text-[10px] font-bold text-indigo-600 mb-1">產出模式 (決定 PDF 畫質與方式)</label>
-                            <select id="input-export-mode" class="layout-pref-input w-full px-2.5 py-1.5 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-900 outline-none focus:ring-2 focus:ring-indigo-400 bg-white cursor-pointer shadow-sm">
-                                <option value="dynamic_pdf">⬇️ 一鍵下載 PDF（3倍高清無損）</option>
-                                <option value="native_print">✨ 原生向量 PDF / 列印（畫質最極致，選另存PDF）</option>
+                            <label class="block text-[10px] font-bold text-indigo-600 mb-1">產出模式 (可隨時切換，不受比例鎖定限制)</label>
+                            <select id="input-export-mode" class="w-full px-2.5 py-1.5 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-900 outline-none focus:ring-2 focus:ring-indigo-400 bg-white cursor-pointer shadow-sm">
+                                <option value="vector_pdf">✨ 純向量 PDF（最清晰・有多長存多長，選另存PDF）</option>
+                                <option value="native_print">🖨️ A4 紙本直接列印（純向量・自動符合 A4 紙張）</option>
+                                <option value="dynamic_pdf">⬇️ 一鍵直接下載 PDF（4倍超清圖檔・免開列印視窗）</option>
                             </select>
                         </div>
                         <div>
@@ -2623,9 +2624,9 @@
     async function renderNodeToCanvas(node) {
         const w = node.offsetWidth || 971;
         const h = node.offsetHeight || 688;
-        // 採用 3 倍印刷級解析度（約 288~300 DPI），若多週頁面極高則自動限制總像素上限防爆記憶體
-        const maxPixels = 16000000;
-        let scale = 3;
+        // 採用 4 倍超高解析度（約 384 DPI 印刷級），若多週頁面極高則自動限制總像素上限防爆記憶體
+        const maxPixels = 25000000;
+        let scale = 4;
         if (w * h * scale * scale > maxPixels) {
             scale = Math.max(2, Math.floor(Math.sqrt(maxPixels / (w * h)) * 10) / 10);
         }
@@ -2669,6 +2670,7 @@
 
     async function performExport(all = false) {
         const mode = getEl('input-export-mode').value;
+        const isPrintVectorMode = (mode === 'native_print' || mode === 'vector_pdf');
         window.isExporting = true;
         const loader = getEl('global-loader');
         const loaderText = getEl('loader-text');
@@ -2682,7 +2684,7 @@
         const seats = all ? Object.keys(weeksList[0].students).sort((a, b) => parseInt(a) - parseInt(b)) : [currentSeat];
 
         // 確保 Google 網路字型（霞鶩文楷 LXGW WenKai TC、圓體 Comfortaa、思源黑體）所有用到的字集皆已載入完畢
-        if (loaderText) loaderText.textContent = mode === 'native_print'
+        if (loaderText) loaderText.textContent = isPrintVectorMode
             ? '正在準備純向量 PDF 列印頁面...'
             : '正在確認高畫質字型載入（霞鶩文楷・圓體・思源黑體）...';
         await ensureAllWebFontsLoaded(collectReportTextsByFont(seats));
@@ -2706,7 +2708,7 @@
                     loaderText.textContent = `正在產出高畫質週報表 (${stepCount} / ${totalSteps})...`;
                 }
                 updatePreview(cIdx);
-                await new Promise(r => setTimeout(r, mode === 'native_print' ? 20 : 60));
+                await new Promise(r => setTimeout(r, isPrintVectorMode ? 20 : 60));
 
                 const clone = getEl('report-template').cloneNode(true);
                 clone.removeAttribute('id');
@@ -2717,7 +2719,7 @@
                 clone.style.width = '971px';
                 clone.style.height = 'auto';
 
-                if (mode === 'native_print') {
+                if (isPrintVectorMode) {
                     if (stepCount < totalSteps) clone.classList.add('page-break');
                     printArea.appendChild(clone);
                     maxCloneHeight = Math.max(maxCloneHeight, clone.offsetHeight || 0);
@@ -2750,30 +2752,54 @@
         const fileTitle = weeksList.length === 1 ? firstLbl : `${firstLbl}~${lastLbl}`;
         const exportBaseName = `805週報表_${fileTitle}${all ? '_全班' : '_' + currentSeat + '號'}`;
 
-        if (mode === 'native_print') {
-            // 動態計算最佳 A4 橫向/直向 @page 與自動等比縮放，讓「另存為 PDF」產出 100% 滿版不截斷的純向量 PDF
-            const orientation = getEl('input-orientation') ? getEl('input-orientation').value : 'landscape';
-            const isLandscape = orientation === 'landscape';
-            const pageWpx = isLandscape ? 1075 : 748;  // A4 扣左右 6mm 邊界約略可視寬度 (96dpi)
-            const pageHpx = isLandscape ? 745 : 1075;  // A4 扣上下 6mm 邊界約略可視高度 (96dpi)
-            const fitZoomW = pageWpx / 971;
-            const fitZoomH = maxCloneHeight > 0 ? (pageHpx / maxCloneHeight) : 1;
-            const finalZoom = Math.min(1, fitZoomW, fitZoomH).toFixed(3);
-
+        if (isPrintVectorMode) {
             let dynStyle = getEl('dynamic-print-page-style');
             if (!dynStyle) {
                 dynStyle = document.createElement('style');
                 dynStyle.id = 'dynamic-print-page-style';
                 document.head.appendChild(dynStyle);
             }
-            dynStyle.textContent = `@media print { @page { size: A4 ${isLandscape ? 'landscape' : 'portrait'}; margin: 6mm; } #print-area .report-page { zoom: ${finalZoom}; } }`;
+
+            if (mode === 'vector_pdf') {
+                // 自適應純向量 PDF：頁面尺寸 1:1 貼合週報表實際長寬，0 縮放、0 白邊、文字無限銳利！
+                const exactWmm = Math.ceil((971 * 25.4) / 96); // 約 257mm
+                const exactHmm = Math.max(180, Math.ceil(((maxCloneHeight || 720) * 25.4) / 96) + 2);
+                dynStyle.textContent = `@media print { @page { size: ${exactWmm}mm ${exactHmm}mm; margin: 0; } #print-area .report-page { zoom: 1 !important; margin: 0 !important; } }`;
+            } else {
+                // A4 紙本列印：自動依橫向/直向計算最佳等比縮放，滿版不切邊
+                const orientation = getEl('input-orientation') ? getEl('input-orientation').value : 'landscape';
+                const isLandscape = orientation === 'landscape';
+                const pageWpx = isLandscape ? 1075 : 748;
+                const pageHpx = isLandscape ? 745 : 1075;
+                const fitZoomW = pageWpx / 971;
+                const fitZoomH = maxCloneHeight > 0 ? (pageHpx / maxCloneHeight) : 1;
+                const finalZoom = Math.min(1, fitZoomW, fitZoomH).toFixed(3);
+                dynStyle.textContent = `@media print { @page { size: A4 ${isLandscape ? 'landscape' : 'portrait'}; margin: 6mm; } #print-area .report-page { zoom: ${finalZoom}; } }`;
+            }
 
             const prevTitle = document.title;
             document.title = exportBaseName;
             loader.style.display = 'none';
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+            let cleanedUp = false;
+            const cleanupPrint = () => {
+                if (cleanedUp) return;
+                cleanedUp = true;
+                window.removeEventListener('afterprint', cleanupPrint);
+                document.title = prevTitle;
+                if (loaderText) loaderText.textContent = '正在同步原始資料與學期設定中...';
+                printArea.style.display = 'none';
+                loader.style.display = 'none';
+                activeChunkIndex = savedChunkIdx;
+                getEl('input-seat').value = currentSeat;
+                loadStudentData();
+                window.isExporting = false;
+            };
+            window.addEventListener('afterprint', cleanupPrint);
             window.print();
-            document.title = prevTitle;
+            setTimeout(cleanupPrint, 800);
+            return;
         } else if (pdf) {
             pdf.save(`${exportBaseName}.pdf`);
         }
