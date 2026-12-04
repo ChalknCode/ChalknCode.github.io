@@ -2416,7 +2416,14 @@
     async function renderNodeToCanvas(node, embeddedFontCss = '') {
         const w = node.offsetWidth || 971;
         const h = node.offsetHeight || 688;
-        const scale = 2;
+        // 採用 3 倍印刷級解析度（約 288~300 DPI），若多週頁面極高則自動限制總像素上限防爆記憶體
+        const maxPixels = 16000000;
+        let scale = 3;
+        if (w * h * scale * scale > maxPixels) {
+            scale = Math.max(2, Math.floor(Math.sqrt(maxPixels / (w * h)) * 10) / 10);
+        }
+        const scaledW = Math.round(w * scale);
+        const scaledH = Math.round(h * scale);
 
         if (embeddedFontCss) {
             const fontStyleEl = document.createElement('style');
@@ -2425,7 +2432,7 @@
             node.insertBefore(fontStyleEl, node.firstChild);
         }
 
-        // 優先使用方案 1：modern-screenshot 轉 SVG + 雙階段字型啟動繪製（100% 零文字下沉 ＋ 100% 完整內嵌字型與防折行）
+        // 優先使用方案 1：modern-screenshot 轉 SVG + 原生 3x 向量光柵化 + 雙階段字型啟動繪製
         if (window.modernScreenshot && typeof window.modernScreenshot.domToSvg === 'function') {
             try {
                 let svgDataUrl = await window.modernScreenshot.domToSvg(node, {
@@ -2438,25 +2445,39 @@
                     }
                 });
 
-                if (embeddedFontCss && svgDataUrl.startsWith('data:image/svg+xml;charset=utf-8,')) {
+                if (svgDataUrl.startsWith('data:image/svg+xml;charset=utf-8,')) {
                     let rawSvg = decodeURIComponent(svgDataUrl.slice('data:image/svg+xml;charset=utf-8,'.length));
-                    if (!rawSvg.includes('data:font/woff2;base64')) {
-                        rawSvg = rawSvg.replace(/<svg([^>]*)>/i, `<svg$1><style>${embeddedFontCss}</style>`);
-                        svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rawSvg);
+                    // 關鍵修復：將根 <svg> 改寫為 width="3w" height="3h" viewBox="0 0 w h"，強制瀏覽器以 3 倍向量解析度原生光柵化，徹底消除 1x 拉伸模糊！
+                    rawSvg = rawSvg.replace(/<svg\b([^>]*)>/i, (fullMatch, attrs) => {
+                        let nextAttrs = attrs
+                            .replace(/\s+width=(["'])[^"']*\1/gi, '')
+                            .replace(/\s+height=(["'])[^"']*\1/gi, '')
+                            .replace(/\s+viewBox=(["'])[^"']*\1/gi, '')
+                            .replace(/style=(["'])([^"']*)\1/gi, (m, q, st) => {
+                                const cleaned = st.replace(/(?:^|;)\s*(?:width|height)\s*:[^;]*/gi, '').trim();
+                                return cleaned ? `style=${q}${cleaned}${q}` : '';
+                            });
+                        return `<svg${nextAttrs} width="${scaledW}" height="${scaledH}" viewBox="0 0 ${w} ${h}">`;
+                    });
+                    if (embeddedFontCss && !rawSvg.includes('data:font/woff2;base64')) {
+                        rawSvg = rawSvg.replace(/<svg\b([^>]*)>/i, `<svg$1><style>${embeddedFontCss}</style>`);
                     }
+                    svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rawSvg);
                 }
 
                 const canvas = document.createElement('canvas');
-                canvas.width = w * scale;
-                canvas.height = h * scale;
+                canvas.width = scaledW;
+                canvas.height = scaledH;
                 const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
 
                 await new Promise((resolve, reject) => {
                     const img = new Image();
                     img.crossOrigin = 'anonymous';
-                    img.width = w * scale;
-                    img.height = h * scale;
-                    img.style.cssText = `position:fixed;left:-9999px;top:0;width:${w * scale}px;height:${h * scale}px;opacity:0.01;pointer-events:none;z-index:-99;`;
+                    img.width = scaledW;
+                    img.height = scaledH;
+                    img.style.cssText = `position:fixed;left:-9999px;top:0;width:${scaledW}px;height:${scaledH}px;opacity:0.01;pointer-events:none;z-index:-99;`;
                     document.body.appendChild(img);
 
                     img.onload = async () => {
@@ -2472,7 +2493,7 @@
                             // 等待 180ms 讓該 SVGDocument 完成所有內嵌字型解碼與重排版
                             await new Promise(r => setTimeout(r, 180));
 
-                            // 第 2 次繪製：將已完成字型解碼的同一張 SVG 影像正式繪入高解析 Canvas
+                            // 第 2 次繪製：以 1:1 真實 3x 像素正式繪入 Canvas
                             ctx.fillStyle = '#ffffff';
                             ctx.fillRect(0, 0, canvas.width, canvas.height);
                             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -2569,14 +2590,15 @@
                     const h = clone.offsetHeight;
 
                     const canvas = await renderNodeToCanvas(clone, embeddedFontCss);
-                    const imgData = canvas.toDataURL('image/jpeg', 0.98);
+                    // 改用無損 PNG（搭配 FAST 壓縮），徹底消除文字邊緣的 JPEG 壓縮毛邊與糊塊
+                    const imgData = canvas.toDataURL('image/png');
 
                     if (!pdf) {
-                        pdf = new jsPDF({ orientation: w > h ? 'landscape' : 'portrait', unit: 'px', format: [w, h] });
+                        pdf = new jsPDF({ orientation: w > h ? 'landscape' : 'portrait', unit: 'px', format: [w, h], hotfixes: ['px_scaling'] });
                     } else {
                         pdf.addPage([w, h], w > h ? 'landscape' : 'portrait');
                     }
-                    pdf.addImage(imgData, 'JPEG', 0, 0, w, h);
+                    pdf.addImage(imgData, 'PNG', 0, 0, w, h, undefined, 'FAST');
                     canvas.width = 0;
                     canvas.height = 0;
                 }
