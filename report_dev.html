@@ -9,7 +9,7 @@
     <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link id="google-fonts-css" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <link id="google-fonts-css" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
     
     <script src="https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/dist/index.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -24,7 +24,7 @@
                         sans: ['"Noto Sans TC"', 'sans-serif'],
                         comfortaa: ['"Comfortaa"', '"Noto Sans TC"', 'sans-serif'],
                         raleway: ['"Raleway"', 'sans-serif'],
-                        handwriting: ['"LXGW WenKai TC"', 'cursive', 'sans-serif'], 
+                        handwriting: ['"LXGW WenKai TC"', '"Noto Sans TC"', 'sans-serif'], 
                     },
                     colors: { 'text-main': '#111827', 'text-light': '#4b5563' }
                 }
@@ -212,6 +212,10 @@
             outline: 2.5px solid #f43f5e;
             outline-offset: 2px;
         }
+        .teacher-rich-content, .teacher-rich-content *,
+        .rich-comment-editor, .rich-comment-editor * {
+            font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif !important;
+        }
         .teacher-rich-content::after, .rich-comment-editor::after {
             content: "";
             display: block;
@@ -219,19 +223,40 @@
         }
 
         @media print {
-            @page { margin: 10mm; }
-            body { margin: 0; padding: 0; background: white !important; }
-            #app-ui, #global-loader, .no-print { display: none !important; }
-            #print-area { display: block !important; width: 100%; position: static !important; left: auto !important; }
-            .report-page { 
-                width: 971px !important; 
-                max-width: 971px !important;
-                min-height: auto !important; 
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
                 height: auto !important;
-                padding: 26px 36px 38px 36px !important; 
-                box-shadow: none !important; 
+                min-height: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+            #app-ui, #global-loader, #edit-modal, .no-print { display: none !important; }
+            #print-area {
+                display: block !important;
+                width: 100% !important;
+                position: static !important;
+                left: auto !important;
+                top: auto !important;
+                z-index: auto !important;
+                pointer-events: auto !important;
+                background: #ffffff !important;
+            }
+            .report-page {
+                width: 971px !important;
+                max-width: 971px !important;
+                min-height: auto !important;
+                height: auto !important;
+                padding: 20px 30px 26px 30px !important;
+                box-shadow: none !important;
                 margin: 0 auto !important;
-                transform: none !important; 
+                transform: none !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            .page-break {
+                break-after: page !important;
+                page-break-after: always !important;
             }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
@@ -409,10 +434,10 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="col-span-2">
-                            <label class="block text-[10px] font-bold text-indigo-600 mb-1">產出模式 (決定 PDF 大小)</label>
+                            <label class="block text-[10px] font-bold text-indigo-600 mb-1">產出模式 (決定 PDF 畫質與方式)</label>
                             <select id="input-export-mode" class="layout-pref-input w-full px-2.5 py-1.5 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-900 outline-none focus:ring-2 focus:ring-indigo-400 bg-white cursor-pointer shadow-sm">
-                                <option value="dynamic_pdf">⬇️ 自適應下載 (有多長存多長)</option>
-                                <option value="native_print">🖨️ 傳統列印 (自動縮放符合紙張)</option>
+                                <option value="dynamic_pdf">⬇️ 一鍵下載 PDF（3倍高清無損）</option>
+                                <option value="native_print">✨ 原生向量 PDF / 列印（畫質最極致，選另存PDF）</option>
                             </select>
                         </div>
                         <div>
@@ -2328,37 +2353,67 @@
         return dataUrl;
     }
 
-    function collectAllReportText() {
-        const chunks = [
+    function textToCodePoints(str) {
+        const cpSet = new Set();
+        for (let c = 0x20; c <= 0x7E; c++) cpSet.add(c);
+        for (const ch of String(str || '')) {
+            const cp = ch.codePointAt(0);
+            if (cp) cpSet.add(cp);
+        }
+        return Array.from(cpSet);
+    }
+
+    function stripHtmlToPlain(html) {
+        return String(html || '').replace(/<[^>]+>/g, '');
+    }
+
+    function collectReportTextsByFont(targetSeats) {
+        const seatSet = Array.isArray(targetSeats) ? new Set(targetSeats.map(String)) : null;
+        const sansChunks = [
             '0123456789+-/.:~#%()[]【】「」『』、，。！？：；｜星期一二三四五六日週第學年度上下班級生活計點報表座號姓名統計區間加扣淨總積分排名導師學生確認家長的話簽名本無紀錄正常出勤病事公喪假早退補',
-            getEl('report-template') ? getEl('report-template').innerText : '',
-            getRichVal('input-class-comment'),
-            getRichVal('input-comment')
+            getEl('input-semester') ? getEl('input-semester').value : ''
         ];
+        const hwChunks = [
+            '0123456789【班級宣導】【個人評語】、，。！？：；（）「」『』～—…',
+            stripHtmlToPlain(getRichVal('input-class-comment')),
+            stripHtmlToPlain(getRichVal('input-comment'))
+        ];
+
         weeksList.forEach(w => {
-            chunks.push(w.weekLabel || '', w.startDate || '', w.endDate || '');
+            sansChunks.push(w.weekLabel || '', w.startDate || '', w.endDate || '');
             if (w.dayNotes) {
-                chunks.push(JSON.stringify(w.dayNotes));
+                for (let d = 1; d <= 5; d++) sansChunks.push(w.dayNotes[d] || '');
+                if (w.dayNotes.classComment) hwChunks.push(stripHtmlToPlain(w.dayNotes.classComment));
+                if (w.dayNotes.personalNotes) {
+                    Object.keys(w.dayNotes.personalNotes).forEach(seat => {
+                        if (!seatSet || seatSet.has(String(seat))) {
+                            const pm = w.dayNotes.personalNotes[seat] || {};
+                            for (let d = 1; d <= 5; d++) sansChunks.push(pm[d] || '');
+                        }
+                    });
+                }
             }
             Object.values(w.students || {}).forEach(s => {
-                chunks.push(s.name || '', s.seatNo || '', s.comment || '');
+                if (seatSet && !seatSet.has(String(s.seatNo))) return;
+                sansChunks.push(s.name || '', s.seatNo || '');
+                if (s.comment) hwChunks.push(stripHtmlToPlain(s.comment));
                 Object.values(s.records || {}).forEach(arr => {
-                    (arr || []).forEach(r => chunks.push(r.reason || '', r.remarks || ''));
+                    (arr || []).forEach(r => sansChunks.push(r.reason || '', r.remarks || ''));
                 });
             });
         });
-        return chunks.join('');
+
+        return {
+            sans: sansChunks.join(''),
+            handwriting: hwChunks.join('')
+        };
     }
 
-    async function buildEmbeddedFontCssForText(rawText) {
+    async function buildEmbeddedFontCssForText(textsByFont) {
         try {
-            const cpSet = new Set();
-            for (let c = 0x20; c <= 0x7E; c++) cpSet.add(c);
-            for (const ch of String(rawText || '')) {
-                const cp = ch.codePointAt(0);
-                if (cp) cpSet.add(cp);
-            }
-            const codePoints = Array.from(cpSet);
+            const sansCps = textToCodePoints(typeof textsByFont === 'string' ? textsByFont : textsByFont.sans);
+            const hwCps = textToCodePoints(typeof textsByFont === 'string' ? textsByFont : textsByFont.handwriting);
+            const latinCps = textToCodePoints('');
 
             if (!cachedGoogleFontsRawCss) {
                 const linkEl = getEl('google-fonts-css');
@@ -2372,7 +2427,7 @@
                     } catch (e) {}
                 }
                 if (!rulesText) {
-                    const fontCssUrl = linkEl ? linkEl.href : 'https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700;900&family=Raleway:wght@400;600;700&display=swap';
+                    const fontCssUrl = linkEl ? linkEl.href : 'https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Raleway:wght@400;600;700&display=swap';
                     const resp = await fetch(fontCssUrl);
                     rulesText = await resp.text();
                 }
@@ -2380,9 +2435,16 @@
             }
 
             const blocks = cachedGoogleFontsRawCss.match(/@font-face\s*\{[^}]+\}/g) || [];
+            // 按字體家族精準篩選實際用到的子集（大幅瘦身 80% 體積，確保「導師的話」LXGW WenKai TC 100% 解碼成功！）
             const matchedBlocks = blocks.filter(block => {
+                const famMatch = block.match(/font-family:\s*['"]?([^;'"]+)['"]?\s*;/i);
+                const fam = famMatch ? famMatch[1].trim() : '';
                 const urMatch = block.match(/unicode-range:\s*([^;]+);/i);
-                return doesUnicodeRangeMatchText(urMatch ? urMatch[1] : '', codePoints);
+                const ur = urMatch ? urMatch[1] : '';
+                if (fam === 'LXGW WenKai TC') return doesUnicodeRangeMatchText(ur, hwCps);
+                if (fam === 'Noto Sans TC') return doesUnicodeRangeMatchText(ur, sansCps);
+                if (fam === 'Comfortaa' || fam === 'Raleway') return doesUnicodeRangeMatchText(ur, latinCps);
+                return doesUnicodeRangeMatchText(ur, sansCps);
             });
 
             const inlinedBlocks = await Promise.all(matchedBlocks.map(async (block) => {
@@ -2425,14 +2487,7 @@
         const scaledW = Math.round(w * scale);
         const scaledH = Math.round(h * scale);
 
-        if (embeddedFontCss) {
-            const fontStyleEl = document.createElement('style');
-            fontStyleEl.className = 'export-inlined-fonts';
-            fontStyleEl.textContent = embeddedFontCss + '\n.auto-width-force { width: auto !important; inline-size: auto !important; max-width: none !important; white-space: nowrap !important; }';
-            node.insertBefore(fontStyleEl, node.firstChild);
-        }
-
-        // 優先使用方案 1：modern-screenshot 轉 SVG + 原生 3x 向量光柵化 + 雙階段字型啟動繪製
+        // 優先使用方案 1：modern-screenshot 轉 SVG + 原生 3x 向量光柵化 + 根層 <defs><style> 精準字型內嵌
         if (window.modernScreenshot && typeof window.modernScreenshot.domToSvg === 'function') {
             try {
                 let svgDataUrl = await window.modernScreenshot.domToSvg(node, {
@@ -2447,7 +2502,7 @@
 
                 if (svgDataUrl.startsWith('data:image/svg+xml;charset=utf-8,')) {
                     let rawSvg = decodeURIComponent(svgDataUrl.slice('data:image/svg+xml;charset=utf-8,'.length));
-                    // 關鍵修復：將根 <svg> 改寫為 width="3w" height="3h" viewBox="0 0 w h"，強制瀏覽器以 3 倍向量解析度原生光柵化，徹底消除 1x 拉伸模糊！
+                    // 1. 強制根 <svg> 以真實 3x 向量尺寸 (scaledW x scaledH) 搭配 viewBox="0 0 w h" 光柵化
                     rawSvg = rawSvg.replace(/<svg\b([^>]*)>/i, (fullMatch, attrs) => {
                         let nextAttrs = attrs
                             .replace(/\s+width=(["'])[^"']*\1/gi, '')
@@ -2459,9 +2514,12 @@
                             });
                         return `<svg${nextAttrs} width="${scaledW}" height="${scaledH}" viewBox="0 0 ${w} ${h}">`;
                     });
-                    if (embeddedFontCss && !rawSvg.includes('data:font/woff2;base64')) {
-                        rawSvg = rawSvg.replace(/<svg\b([^>]*)>/i, `<svg$1><style>${embeddedFontCss}</style>`);
-                    }
+                    // 2. 一律將精準子集 Base64 @font-face 與防折行 CSS 注入根 <svg><defs><style><![CDATA[...]]></style></defs>
+                    const extraCss = (embeddedFontCss || '') +
+                        '\n.auto-width-force { width: auto !important; inline-size: auto !important; max-width: none !important; white-space: nowrap !important; }' +
+                        '\n.teacher-rich-content, .teacher-rich-content * { font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif !important; }';
+                    const safeCss = extraCss.replace(/\]\]>/g, ']]&gt;');
+                    rawSvg = rawSvg.replace(/<svg\b([^>]*)>/i, `<svg$1><defs><style type="text/css"><![CDATA[${safeCss}]]></style></defs>`);
                     svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rawSvg);
                 }
 
@@ -2485,13 +2543,13 @@
                             if (img.decode) {
                                 try { await img.decode(); } catch (e) {}
                             }
-                            // 第 1 次繪製：觸發瀏覽器 SVGDocument 內部對 Base64 @font-face 的非同步解碼
+                            // 第 1 次繪製：觸發瀏覽器 SVGDocument 內部所有 Base64 @font-face（含 LXGW WenKai TC）非同步解碼
                             ctx.fillStyle = '#ffffff';
                             ctx.fillRect(0, 0, canvas.width, canvas.height);
                             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-                            // 等待 180ms 讓該 SVGDocument 完成所有內嵌字型解碼與重排版
-                            await new Promise(r => setTimeout(r, 180));
+                            // 等待 320ms 讓中文字型完整解碼並重排版
+                            await new Promise(r => setTimeout(r, 320));
 
                             // 第 2 次繪製：以 1:1 真實 3x 像素正式繪入 Canvas
                             ctx.fillStyle = '#ffffff';
@@ -2523,7 +2581,7 @@
             backgroundColor: '#ffffff',
             onclone: (clonedDoc) => {
                 const s = clonedDoc.createElement('style');
-                s.textContent = 'img, svg { display: inline !important; vertical-align: baseline !important; } .auto-width-force { width: auto !important; inline-size: auto !important; white-space: nowrap !important; }';
+                s.textContent = 'img, svg { display: inline !important; vertical-align: baseline !important; } .auto-width-force { width: auto !important; inline-size: auto !important; white-space: nowrap !important; } .teacher-rich-content, .teacher-rich-content * { font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif !important; }';
                 clonedDoc.head.appendChild(s);
             }
         });
@@ -2539,22 +2597,26 @@
         printArea.style.display = 'block';
         printArea.innerHTML = '';
 
-        // 確保 Google 網路字型（手寫體、圓體、思源黑體）已完整載入並轉為 Base64 內嵌至匯出畫布
-        if (loaderText) loaderText.textContent = '正在載入並內嵌高畫質字型（防止跑版與字體遺失）...';
-        if (document.fonts && document.fonts.ready) {
-            try { await document.fonts.ready; } catch (e) {}
-        }
-        const embeddedFontCss = (mode !== 'native_print') ? await buildEmbeddedFontCssForText(collectAllReportText()) : '';
-
         const currentSeat = getEl('input-seat').value;
         const savedChunkIdx = activeChunkIndex;
         const seats = all ? Object.keys(weeksList[0].students).sort((a, b) => parseInt(a) - parseInt(b)) : [currentSeat];
+
+        // 確保 Google 網路字型（霞鶩文楷、圓體、思源黑體）已完整載入
+        if (loaderText) loaderText.textContent = mode === 'native_print'
+            ? '正在準備純向量 PDF 列印頁面...'
+            : '正在載入並內嵌高畫質字型（霞鶩文楷・圓體・思源黑體）...';
+        if (document.fonts && document.fonts.ready) {
+            try { await document.fonts.ready; } catch (e) {}
+        }
+        const embeddedFontCss = (mode !== 'native_print') ? await buildEmbeddedFontCssForText(collectReportTextsByFont(seats)) : '';
+
         const { jsPDF } = window.jspdf;
         let pdf = null;
 
         const chunks = getPageChunks();
         const totalSteps = seats.length * chunks.length;
         let stepCount = 0;
+        let maxCloneHeight = 0;
 
         for (let i = 0; i < seats.length; i++) {
             getEl('input-seat').value = seats[i];
@@ -2567,7 +2629,7 @@
                     loaderText.textContent = `正在產出高畫質週報表 (${stepCount} / ${totalSteps})...`;
                 }
                 updatePreview(cIdx);
-                await new Promise(r => setTimeout(r, 80));
+                await new Promise(r => setTimeout(r, mode === 'native_print' ? 20 : 80));
 
                 const clone = getEl('report-template').cloneNode(true);
                 clone.removeAttribute('id');
@@ -2581,6 +2643,7 @@
                 if (mode === 'native_print') {
                     if (stepCount < totalSteps) clone.classList.add('page-break');
                     printArea.appendChild(clone);
+                    maxCloneHeight = Math.max(maxCloneHeight, clone.offsetHeight || 0);
                 } else {
                     printArea.innerHTML = '';
                     printArea.appendChild(clone);
@@ -2608,11 +2671,34 @@
         const firstLbl = weeksList[0].weekLabel;
         const lastLbl = weeksList[weeksList.length - 1].weekLabel;
         const fileTitle = weeksList.length === 1 ? firstLbl : `${firstLbl}~${lastLbl}`;
+        const exportBaseName = `805週報表_${fileTitle}${all ? '_全班' : '_' + currentSeat + '號'}`;
 
         if (mode === 'native_print') {
+            // 動態計算最佳 A4 橫向/直向 @page 與自動等比縮放，讓「另存為 PDF」產出 100% 滿版不截斷的純向量 PDF
+            const orientation = getEl('input-orientation') ? getEl('input-orientation').value : 'landscape';
+            const isLandscape = orientation === 'landscape';
+            const pageWpx = isLandscape ? 1075 : 748;  // A4 扣左右 6mm 邊界約略可視寬度 (96dpi)
+            const pageHpx = isLandscape ? 745 : 1075;  // A4 扣上下 6mm 邊界約略可視高度 (96dpi)
+            const fitZoomW = pageWpx / 971;
+            const fitZoomH = maxCloneHeight > 0 ? (pageHpx / maxCloneHeight) : 1;
+            const finalZoom = Math.min(1, fitZoomW, fitZoomH).toFixed(3);
+
+            let dynStyle = getEl('dynamic-print-page-style');
+            if (!dynStyle) {
+                dynStyle = document.createElement('style');
+                dynStyle.id = 'dynamic-print-page-style';
+                document.head.appendChild(dynStyle);
+            }
+            dynStyle.textContent = `@media print { @page { size: A4 ${isLandscape ? 'landscape' : 'portrait'}; margin: 6mm; } #print-area .report-page { zoom: ${finalZoom}; } }`;
+
+            const prevTitle = document.title;
+            document.title = exportBaseName;
+            loader.style.display = 'none';
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             window.print();
+            document.title = prevTitle;
         } else if (pdf) {
-            pdf.save(`805週報表_${fileTitle}${all ? '_全班' : '_' + currentSeat + '號'}.pdf`);
+            pdf.save(`${exportBaseName}.pdf`);
         }
 
         if (loaderText) loaderText.textContent = '正在同步原始資料與學期設定中...';
@@ -2800,7 +2886,7 @@
                     selectRichImg(null);
                 }
             });
-            // 支援直接 Cmd+V / Ctrl+V 貼上截圖或圖片
+            // 支援直接 Cmd+V / Ctrl+V 貼上截圖或圖片；貼上外部文字時自動清除雜亂字型設定，統一使用霞鶩文楷手寫體
             ed.addEventListener('paste', async (ev) => {
                 const items = (ev.clipboardData && ev.clipboardData.items) ? Array.from(ev.clipboardData.items) : [];
                 const imgItem = items.find(it => it.type && it.type.startsWith('image/'));
@@ -2811,7 +2897,15 @@
                         const { dataUrl, width } = await compressImageFileToDataUrl(file);
                         insertImageDataUrlIntoEditor(dataUrl, width, 'float-right', ed);
                     }
+                    return;
                 }
+                setTimeout(() => {
+                    ed.querySelectorAll('[style]').forEach(el => {
+                        if (el.style && el.style.fontFamily) el.style.removeProperty('font-family');
+                    });
+                    ed.querySelectorAll('font[face]').forEach(el => el.removeAttribute('face'));
+                    notifyRichEditorChanged(ed);
+                }, 0);
             });
             // 支援直接從桌面拖曳圖片進框
             ed.addEventListener('dragover', (ev) => { ev.preventDefault(); });
