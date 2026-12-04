@@ -136,8 +136,8 @@
         .loader { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 3px solid #fff; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* 修復 Tailwind Preflight (img { display: block }) 導致 html2canvas 測量字體基線時整頁文字下沉的 Bug */
-        img { display: inline-block; }
+        /* 修復 Tailwind Preflight (img { display: block; vertical-align: middle; }) 導致 html2canvas 測量字體基線時整頁文字下沉的 Bug */
+        img { display: inline-block; vertical-align: baseline; }
 
         /* 防止 modern-screenshot 複製 getComputedStyle 的固定像素寬度後在 SVG <foreignObject> 內造成單行標題或日期異常折行 */
         .auto-width-force {
@@ -2148,19 +2148,19 @@
 
         let prizesHtml = '';
         if (prizes.length === 0) {
-            prizesHtml = `<span class="adjust-baseline text-[12px] text-slate-400 font-medium">目前尚無抽中獎項紀錄，集滿 ${costPerDraw} 點即可抽獎</span>`;
+            prizesHtml = `<div class="auto-width-force adjust-baseline text-[12px] text-slate-400 font-medium whitespace-nowrap">目前尚無抽中獎項紀錄，集滿 ${costPerDraw} 點即可抽獎</div>`;
         } else {
             prizesHtml = prizes.map(p => {
                 const label = escHtml(p.prize || '');
                 if (p.redeemed) {
-                    return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-medium bg-slate-50 text-slate-500 border border-dashed border-slate-400 leading-snug">
-                        <span class="adjust-baseline line-through">${label}</span>
-                        <span class="inline-flex items-center justify-center w-[13px] h-[13px] rounded-[2px] bg-slate-600 border border-slate-700 text-white text-[10px] font-black leading-none">✓</span>
+                    return `<span class="auto-width-force inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-medium bg-slate-50 text-slate-500 border border-dashed border-slate-400 leading-snug whitespace-nowrap">
+                        <span class="auto-width-force adjust-baseline line-through">${label}</span>
+                        <span class="inline-flex items-center justify-center w-[13px] h-[13px] rounded-[2px] bg-slate-600 border border-slate-700 text-white text-[10px] font-black leading-none shrink-0">✓</span>
                     </span>`;
                 }
-                return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-bold bg-amber-50 text-slate-900 border-[1.5px] border-amber-700 leading-snug">
-                    <span class="adjust-baseline">${label}</span>
-                    <span class="inline-block w-[13px] h-[13px] rounded-[2px] bg-white border-[1.5px] border-slate-900"></span>
+                return `<span class="auto-width-force inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] font-bold bg-amber-50 text-slate-900 border-[1.5px] border-amber-700 leading-snug whitespace-nowrap">
+                    <span class="auto-width-force adjust-baseline">${label}</span>
+                    <span class="inline-block w-[13px] h-[13px] rounded-[2px] bg-white border-[1.5px] border-slate-900 shrink-0"></span>
                 </span>`;
             }).join('');
         }
@@ -2604,7 +2604,23 @@
         });
     }
 
-    async function renderNodeToCanvas(node, embeddedFontCss = '') {
+    async function ensureAllWebFontsLoaded(textsByFont) {
+        if (!document.fonts) return;
+        try {
+            const hwSample = (textsByFont && textsByFont.handwriting) ? textsByFont.handwriting : '班級宣導個人評語';
+            const sansSample = (textsByFont && textsByFont.sans) ? textsByFont.sans : '生活計點週報表';
+            await Promise.allSettled([
+                document.fonts.load('400 14px "LXGW WenKai TC"', hwSample),
+                document.fonts.load('700 14px "LXGW WenKai TC"', hwSample),
+                document.fonts.load('700 20px "Comfortaa"', '0123456789+-/.~#'),
+                document.fonts.load('700 14px "Noto Sans TC"', sansSample),
+                document.fonts.load('900 24px "Noto Sans TC"', sansSample),
+                document.fonts.ready
+            ]);
+        } catch (e) {}
+    }
+
+    async function renderNodeToCanvas(node) {
         const w = node.offsetWidth || 971;
         const h = node.offsetHeight || 688;
         // 採用 3 倍印刷級解析度（約 288~300 DPI），若多週頁面極高則自動限制總像素上限防爆記憶體
@@ -2613,106 +2629,41 @@
         if (w * h * scale * scale > maxPixels) {
             scale = Math.max(2, Math.floor(Math.sqrt(maxPixels / (w * h)) * 10) / 10);
         }
-        const scaledW = Math.round(w * scale);
-        const scaledH = Math.round(h * scale);
 
-        // 優先使用方案 1：modern-screenshot 轉 SVG + 原生 3x 向量光柵化 + 根層 <defs><style> 精準字型內嵌
-        if (window.modernScreenshot && typeof window.modernScreenshot.domToSvg === 'function') {
+        // ★ 主引擎：已徹底修復 Tailwind Preflight 基線下沉 Bug 的 3 倍高畫質 html2canvas
+        // 直接使用主頁面已完整載入的 Google Fonts（霞鶩文楷 LXGW WenKai TC、圓體 Comfortaa、思源黑體），
+        // 100% 解決 Safari/Chrome 在 SVG <foreignObject> 中不套用網路字型、以及鎖死 <span> 寬度造成莫名斷行的問題！
+        if (typeof html2canvas === 'function') {
             try {
-                let svgDataUrl = await window.modernScreenshot.domToSvg(node, {
-                    width: w,
-                    height: h,
+                return await html2canvas(node, {
+                    scale: scale,
+                    useCORS: true,
+                    logging: false,
                     backgroundColor: '#ffffff',
-                    font: false,
-                    onCloneNode: (cloned) => {
-                        applyAutoWidthFixesToClone(cloned);
+                    onclone: (clonedDoc) => {
+                        const s = clonedDoc.createElement('style');
+                        // 精準覆寫 Tailwind Preflight 對 <img> 的 display:block / vertical-align:middle，
+                        // 讓 html2canvas 內部基線探針 (body > div > img) 回到原生瀏覽器預設值，徹底根治文字下沉，
+                        // 同時不干擾「導師的話」內嵌圖片的置中/文繞圖排版！
+                        s.textContent = `
+                            img { display: inline-block; vertical-align: baseline; }
+                            svg { display: inline-block; vertical-align: middle; }
+                            body > div > img { display: inline !important; vertical-align: baseline !important; }
+                            .teacher-rich-content, .teacher-rich-content * { font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif !important; }
+                        `;
+                        clonedDoc.head.appendChild(s);
                     }
                 });
-
-                if (svgDataUrl.startsWith('data:image/svg+xml;charset=utf-8,')) {
-                    let rawSvg = decodeURIComponent(svgDataUrl.slice('data:image/svg+xml;charset=utf-8,'.length));
-                    // 1. 強制根 <svg> 以真實 3x 向量尺寸 (scaledW x scaledH) 搭配 viewBox="0 0 w h" 光柵化
-                    rawSvg = rawSvg.replace(/<svg\b([^>]*)>/i, (fullMatch, attrs) => {
-                        let nextAttrs = attrs
-                            .replace(/\s+width=(["'])[^"']*\1/gi, '')
-                            .replace(/\s+height=(["'])[^"']*\1/gi, '')
-                            .replace(/\s+viewBox=(["'])[^"']*\1/gi, '')
-                            .replace(/style=(["'])([^"']*)\1/gi, (m, q, st) => {
-                                const cleaned = st.replace(/(?:^|;)\s*(?:width|height)\s*:[^;]*/gi, '').trim();
-                                return cleaned ? `style=${q}${cleaned}${q}` : '';
-                            });
-                        return `<svg${nextAttrs} width="${scaledW}" height="${scaledH}" viewBox="0 0 ${w} ${h}">`;
-                    });
-                    // 2. 一律將精準子集 Base64 @font-face 與防折行 CSS 注入根 <svg><defs><style><![CDATA[...]]></style></defs>
-                    const extraCss = (embeddedFontCss || '') +
-                        '\n.auto-width-force { width: auto !important; inline-size: auto !important; max-width: none !important; white-space: nowrap !important; }' +
-                        '\n.teacher-rich-content, .teacher-rich-content * { font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif !important; }';
-                    const safeCss = extraCss.replace(/\]\]>/g, ']]&gt;');
-                    rawSvg = rawSvg.replace(/<svg\b([^>]*)>/i, `<svg$1><defs><style type="text/css"><![CDATA[${safeCss}]]></style></defs>`);
-                    svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rawSvg);
-                }
-
-                const canvas = document.createElement('canvas');
-                canvas.width = scaledW;
-                canvas.height = scaledH;
-                const ctx = canvas.getContext('2d');
-                ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = 'high';
-
-                await new Promise((resolve, reject) => {
-                    const img = new Image();
-                    img.crossOrigin = 'anonymous';
-                    img.width = scaledW;
-                    img.height = scaledH;
-                    img.style.cssText = `position:fixed;left:-9999px;top:0;width:${scaledW}px;height:${scaledH}px;opacity:0.01;pointer-events:none;z-index:-99;`;
-                    document.body.appendChild(img);
-
-                    img.onload = async () => {
-                        try {
-                            if (img.decode) {
-                                try { await img.decode(); } catch (e) {}
-                            }
-                            // 第 1 次繪製：觸發瀏覽器 SVGDocument 內部所有 Base64 @font-face（含 LXGW WenKai TC）非同步解碼
-                            ctx.fillStyle = '#ffffff';
-                            ctx.fillRect(0, 0, canvas.width, canvas.height);
-                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                            // 等待 320ms 讓中文字型完整解碼並重排版
-                            await new Promise(r => setTimeout(r, 320));
-
-                            // 第 2 次繪製：以 1:1 真實 3x 像素正式繪入 Canvas
-                            ctx.fillStyle = '#ffffff';
-                            ctx.fillRect(0, 0, canvas.width, canvas.height);
-                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        } finally {
-                            img.remove();
-                        }
-                        resolve();
-                    };
-                    img.onerror = (e) => {
-                        img.remove();
-                        reject(e);
-                    };
-                    img.src = svgDataUrl;
-                });
-
-                return canvas;
             } catch (err) {
-                console.warn('modern-screenshot SVG 雙階段渲染失敗，嘗試備援：', err);
+                console.warn('html2canvas 渲染失敗，切換至 modern-screenshot 備援：', err);
             }
         }
 
-        // 自動備援方案 2：已修復 Tailwind 圖片基線 Bug 的 html2canvas
-        return await html2canvas(node, {
+        // 備援引擎：modern-screenshot
+        return await window.modernScreenshot.domToCanvas(node, {
             scale: scale,
-            useCORS: true,
-            logging: false,
             backgroundColor: '#ffffff',
-            onclone: (clonedDoc) => {
-                const s = clonedDoc.createElement('style');
-                s.textContent = 'img, svg { display: inline !important; vertical-align: baseline !important; } .auto-width-force { width: auto !important; inline-size: auto !important; white-space: nowrap !important; } .teacher-rich-content, .teacher-rich-content * { font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif !important; }';
-                clonedDoc.head.appendChild(s);
-            }
+            onCloneNode: (cloned) => { applyAutoWidthFixesToClone(cloned); }
         });
     }
 
@@ -2730,14 +2681,11 @@
         const savedChunkIdx = activeChunkIndex;
         const seats = all ? Object.keys(weeksList[0].students).sort((a, b) => parseInt(a) - parseInt(b)) : [currentSeat];
 
-        // 確保 Google 網路字型（霞鶩文楷、圓體、思源黑體）已完整載入
+        // 確保 Google 網路字型（霞鶩文楷 LXGW WenKai TC、圓體 Comfortaa、思源黑體）所有用到的字集皆已載入完畢
         if (loaderText) loaderText.textContent = mode === 'native_print'
             ? '正在準備純向量 PDF 列印頁面...'
-            : '正在載入並內嵌高畫質字型（霞鶩文楷・圓體・思源黑體）...';
-        if (document.fonts && document.fonts.ready) {
-            try { await document.fonts.ready; } catch (e) {}
-        }
-        const embeddedFontCss = (mode !== 'native_print') ? await buildEmbeddedFontCssForText(collectReportTextsByFont(seats)) : '';
+            : '正在確認高畫質字型載入（霞鶩文楷・圓體・思源黑體）...';
+        await ensureAllWebFontsLoaded(collectReportTextsByFont(seats));
 
         const { jsPDF } = window.jspdf;
         let pdf = null;
@@ -2758,7 +2706,7 @@
                     loaderText.textContent = `正在產出高畫質週報表 (${stepCount} / ${totalSteps})...`;
                 }
                 updatePreview(cIdx);
-                await new Promise(r => setTimeout(r, mode === 'native_print' ? 20 : 80));
+                await new Promise(r => setTimeout(r, mode === 'native_print' ? 20 : 60));
 
                 const clone = getEl('report-template').cloneNode(true);
                 clone.removeAttribute('id');
@@ -2777,11 +2725,11 @@
                     printArea.innerHTML = '';
                     printArea.appendChild(clone);
 
-                    await new Promise(r => setTimeout(r, 50));
+                    await new Promise(r => setTimeout(r, 40));
                     const w = clone.offsetWidth;
                     const h = clone.offsetHeight;
 
-                    const canvas = await renderNodeToCanvas(clone, embeddedFontCss);
+                    const canvas = await renderNodeToCanvas(clone);
                     // 改用無損 PNG（搭配 FAST 壓縮），徹底消除文字邊緣的 JPEG 壓縮毛邊與糊塊
                     const imgData = canvas.toDataURL('image/png');
 
