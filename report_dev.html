@@ -363,15 +363,15 @@
                     <!-- 1. 全班性每日備註 -->
                     <div class="space-y-1 pt-0.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-extrabold text-red-700">🏫 全班備註（如：放假、補假、段考）</span>
-                            <span class="text-[9.5px] text-slate-400">全班報表同步顯示</span>
+                            <span class="text-[10px] font-extrabold text-red-700">🏫 全班備註（點下方色點換框色）</span>
+                            <span class="text-[9.5px] text-slate-400">全班報表同步</span>
                         </div>
                         <div class="grid grid-cols-5 gap-1">
-                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">一</div><input type="text" id="note-day-1" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"></div>
-                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">二</div><input type="text" id="note-day-2" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"></div>
-                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">三</div><input type="text" id="note-day-3" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"></div>
-                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">四</div><input type="text" id="note-day-4" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"></div>
-                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">五</div><input type="text" id="note-day-5" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"></div>
+                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">一</div><input type="text" id="note-day-1" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"><button type="button" id="note-color-1" title="點此切換星期一全班備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#dc2626;"></span><span>紅</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">二</div><input type="text" id="note-day-2" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"><button type="button" id="note-color-2" title="點此切換星期二全班備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#dc2626;"></span><span>紅</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">三</div><input type="text" id="note-day-3" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"><button type="button" id="note-color-3" title="點此切換星期三全班備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#dc2626;"></span><span>紅</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">四</div><input type="text" id="note-day-4" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"><button type="button" id="note-color-4" title="點此切換星期四全班備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#dc2626;"></span><span>紅</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-slate-500 mb-0.5">五</div><input type="text" id="note-day-5" list="class-holiday-options" placeholder="正常" class="w-full px-1 py-1 text-center text-xs border border-red-200 rounded focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"><button type="button" id="note-color-5" title="點此切換星期五全班備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#dc2626;"></span><span>紅</span></button></div>
                         </div>
                     </div>
 
@@ -382,11 +382,11 @@
                             <span id="personal-note-student-badge" class="text-[9.5px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">目前學生</span>
                         </div>
                         <div class="grid grid-cols-5 gap-1">
-                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">一</div><input type="text" id="pnote-day-1" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"></div>
-                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">二</div><input type="text" id="pnote-day-2" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"></div>
-                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">三</div><input type="text" id="pnote-day-3" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"></div>
-                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">四</div><input type="text" id="pnote-day-4" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"></div>
-                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">五</div><input type="text" id="pnote-day-5" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"></div>
+                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">一</div><input type="text" id="pnote-day-1" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"><button type="button" id="pnote-color-1" title="點此切換星期一個人備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#d97706;"></span><span>黃</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">二</div><input type="text" id="pnote-day-2" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"><button type="button" id="pnote-color-2" title="點此切換星期二個人備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#d97706;"></span><span>黃</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">三</div><input type="text" id="pnote-day-3" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"><button type="button" id="pnote-color-3" title="點此切換星期三個人備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#d97706;"></span><span>黃</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">四</div><input type="text" id="pnote-day-4" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"><button type="button" id="pnote-color-4" title="點此切換星期四個人備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#d97706;"></span><span>黃</span></button></div>
+                            <div class="text-center"><div class="text-[10px] text-amber-700/70 mb-0.5">五</div><input type="text" id="pnote-day-5" list="personal-leave-options" placeholder="出勤" class="w-full px-1 py-1 text-center text-xs border border-amber-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 bg-amber-50/40 font-bold text-amber-900"><button type="button" id="pnote-color-5" title="點此切換星期五個人備註框顏色" class="mt-0.5 w-full inline-flex items-center justify-center gap-1 py-0.5 rounded bg-white/80 hover:bg-white border border-slate-200 text-[9.5px] font-bold text-slate-600 transition"><span class="w-2 h-2 rounded-full inline-block" style="background:#d97706;"></span><span>黃</span></button></div>
                         </div>
                     </div>
 
@@ -398,6 +398,9 @@
                         <option value="段考"></option>
                         <option value="模擬考"></option>
                         <option value="校外教學"></option>
+                        <option value="未收聯絡簿"></option>
+                        <option value="活動不打掃"></option>
+                        <option value="班級活動"></option>
                     </datalist>
                     <datalist id="personal-leave-options">
                         <option value="病假"></option>
@@ -1417,19 +1420,51 @@
         window.toggleStampPopover(true);
     };
 
+    // 每日備註框 6 種色系（兼顧彩色電子檔美觀與黑白列印清楚框線）
+    const DAY_NOTE_COLOR_ORDER = ['red', 'blue', 'amber', 'green', 'purple', 'slate'];
+    const DAY_NOTE_COLOR_THEMES = {
+        red:    { label: '紅', dot: '#dc2626', bg: '#fef2f2', border: '#fecaca', text: '#dc2626' },
+        blue:   { label: '藍', dot: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8' },
+        amber:  { label: '黃', dot: '#d97706', bg: '#fffbeb', border: '#fde68a', text: '#92400e' },
+        green:  { label: '綠', dot: '#059669', bg: '#ecfdf5', border: '#a7f3d0', text: '#047857' },
+        purple: { label: '紫', dot: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe', text: '#6d28d9' },
+        slate:  { label: '灰', dot: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', text: '#334155' }
+    };
+
+    function getDayNoteTheme(colorKey, fallbackKey) {
+        return DAY_NOTE_COLOR_THEMES[colorKey] || DAY_NOTE_COLOR_THEMES[fallbackKey] || DAY_NOTE_COLOR_THEMES.red;
+    }
+
+    function updateDayColorBtnUI(btnId, colorKey, fallbackKey) {
+        const btn = getEl(btnId);
+        if (!btn) return;
+        const theme = getDayNoteTheme(colorKey, fallbackKey);
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background:${theme.dot};"></span><span style="color:${theme.text};">${theme.label}</span>`;
+        btn.style.backgroundColor = theme.bg;
+        btn.style.borderColor = theme.border;
+    }
+
     function mergeDayNotes(baseObj, overrideObj) {
-        const out = Object.assign({ 1: '', 2: '', 3: '', 4: '', 5: '', personalNotes: {} }, baseObj || {});
+        const out = Object.assign({ 1: '', 2: '', 3: '', 4: '', 5: '', personalNotes: {}, dayColors: {}, personalColors: {} }, baseObj || {});
         if (overrideObj) {
             [1, 2, 3, 4, 5, 'classComment'].forEach(k => {
                 if (overrideObj[k] !== undefined) out[k] = overrideObj[k];
             });
         }
+        out.dayColors = Object.assign({}, (baseObj && baseObj.dayColors) || {}, (overrideObj && overrideObj.dayColors) || {});
         const mergedPersonal = {};
         const p1 = (baseObj && baseObj.personalNotes) || {};
         const p2 = (overrideObj && overrideObj.personalNotes) || {};
         Object.keys(p1).forEach(seat => { mergedPersonal[seat] = Object.assign({ 1: '', 2: '', 3: '', 4: '', 5: '' }, p1[seat]); });
         Object.keys(p2).forEach(seat => { mergedPersonal[seat] = Object.assign({ 1: '', 2: '', 3: '', 4: '', 5: '' }, mergedPersonal[seat] || {}, p2[seat]); });
         out.personalNotes = mergedPersonal;
+
+        const mergedPersonalColors = {};
+        const pc1 = (baseObj && baseObj.personalColors) || {};
+        const pc2 = (overrideObj && overrideObj.personalColors) || {};
+        Object.keys(pc1).forEach(seat => { mergedPersonalColors[seat] = Object.assign({}, pc1[seat]); });
+        Object.keys(pc2).forEach(seat => { mergedPersonalColors[seat] = Object.assign({}, mergedPersonalColors[seat] || {}, pc2[seat]); });
+        out.personalColors = mergedPersonalColors;
         return out;
     }
 
@@ -1807,9 +1842,13 @@
             stuBadge.textContent = seat ? `目前：${seat}號 ${stuName}` : '目前學生';
         }
         const pMap = (w.dayNotes && w.dayNotes.personalNotes && seat && w.dayNotes.personalNotes[seat]) || {};
+        const cColors = (w.dayNotes && w.dayNotes.dayColors) || {};
+        const pColors = (w.dayNotes && w.dayNotes.personalColors && seat && w.dayNotes.personalColors[seat]) || {};
         for (let i = 1; i <= 5; i++) {
             if (getEl(`note-day-${i}`)) getEl(`note-day-${i}`).value = (w.dayNotes && w.dayNotes[i]) || '';
             if (getEl(`pnote-day-${i}`)) getEl(`pnote-day-${i}`).value = pMap[i] || '';
+            updateDayColorBtnUI(`note-color-${i}`, cColors[i], 'red');
+            updateDayColorBtnUI(`pnote-color-${i}`, pColors[i], 'amber');
         }
         if (getEl('input-class-comment')) {
             // 優先讀取本機已記住的班級宣導，其次從目前週次（或由後往前找有設定 classComment 的週次）載入
@@ -2002,17 +2041,21 @@
         for (let i = 1; i <= 5; i++) {
             rowCells += '<td>';
             if (wState.dayNotes && wState.dayNotes[i] && String(wState.dayNotes[i]).trim() !== '') {
-                rowCells += `<div class="w-full mb-1 mt-0.5 bg-red-50 rounded border border-red-100" style="display: table;">
+                const cKey = (wState.dayNotes.dayColors && wState.dayNotes.dayColors[i]) || 'red';
+                const cTheme = getDayNoteTheme(cKey, 'red');
+                rowCells += `<div class="w-full mb-1 mt-0.5 rounded" style="display: table; background-color:${cTheme.bg}; border:1px solid ${cTheme.border};">
                     <div style="display: table-cell; vertical-align: middle;" class="text-center px-1 py-0.5 h-[22px]">
-                        <span class="adjust-baseline block font-bold text-red-600 text-[11px] leading-[22px] break-words">${escHtml(wState.dayNotes[i])}</span>
+                        <span class="adjust-baseline block font-bold text-[11px] leading-[22px] break-words" style="color:${cTheme.text};">${escHtml(wState.dayNotes[i])}</span>
                     </div>
                 </div>`;
             }
             const pNote = wState.dayNotes && wState.dayNotes.personalNotes && seat && wState.dayNotes.personalNotes[seat] && wState.dayNotes.personalNotes[seat][i];
             if (pNote && String(pNote).trim() !== '') {
-                rowCells += `<div class="w-full mb-1 mt-0.5 bg-amber-50 rounded border border-amber-200" style="display: table;">
+                const pKey = (wState.dayNotes.personalColors && wState.dayNotes.personalColors[seat] && wState.dayNotes.personalColors[seat][i]) || 'amber';
+                const pTheme = getDayNoteTheme(pKey, 'amber');
+                rowCells += `<div class="w-full mb-1 mt-0.5 rounded" style="display: table; background-color:${pTheme.bg}; border:1px solid ${pTheme.border};">
                     <div style="display: table-cell; vertical-align: middle;" class="text-center px-1 py-0.5 h-[22px]">
-                        <span class="adjust-baseline block font-bold text-amber-800 text-[11px] leading-[22px] break-words">${escHtml(pNote)}</span>
+                        <span class="adjust-baseline block font-bold text-[11px] leading-[22px] break-words" style="color:${pTheme.text};">${escHtml(pNote)}</span>
                     </div>
                 </div>`;
             }
@@ -2050,7 +2093,9 @@
                 rowCells += `<div class="record-item items-start"><span class="adjust-baseline desc font-medium text-slate-800 whitespace-pre-wrap" style="${descStyle}">${escHtml(r.reason)}</span><span class="auto-width-force adjust-baseline score text-[13px] ${color}">${sign}${r.points}</span></div>`;
                 if (r.remarks) {
                     const formatted = String(r.remarks).split('\n').map(line => `└ ${escHtml(line)}`).join('\n');
-                    rowCells += `<div class="adjust-baseline text-[10.5px] text-gray-500 whitespace-pre-wrap mt-0 pt-0 leading-snug mb-[4px] text-left">${formatted}</div>`;
+                    const rmkSz = (r.remarkFontSize && !isNaN(parseFloat(r.remarkFontSize))) ? parseFloat(r.remarkFontSize) : 10.5;
+                    const rmkLs = rmkSz <= 9.5 ? 'letter-spacing:-0.02em;' : '';
+                    rowCells += `<div class="adjust-baseline text-gray-500 whitespace-pre-wrap mt-0 pt-0 leading-snug mb-[4px] text-left" style="font-size:${rmkSz}px;${rmkLs}">${formatted}</div>`;
                 }
             });
             rowCells += '</td>';
@@ -2380,18 +2425,25 @@
                 } else {
                     recObj[i].forEach((r, idx) => {
                         const curFs = String(r.fontSize || '');
-                        html += `<div class="flex gap-2 mb-1.5 items-center bg-gray-50 p-2 rounded-lg">
-                            <input type="text" value="${escHtml(r.reason)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'reason', this.value)" class="flex-1 min-w-0 border p-1.5 text-sm rounded">
+                        const curRmkFs = String(r.remarkFontSize || '');
+                        html += `<div class="flex flex-wrap gap-1.5 mb-1.5 items-center bg-gray-50 p-2 rounded-lg">
+                            <input type="text" value="${escHtml(r.reason)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'reason', this.value)" class="flex-1 min-w-[140px] border p-1.5 text-sm rounded">
                             <input type="number" step="0.5" value="${r.points}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'points', this.value)" class="w-16 border p-1.5 text-sm rounded text-center font-bold">
-                            <select onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'fontSize', this.value)" title="僅調整此筆紀錄的字體大小" class="w-24 border p-1.5 text-xs font-bold rounded bg-white text-slate-700 cursor-pointer">
-                                <option value="" ${curFs === '' ? 'selected' : ''}>字體:自動</option>
+                            <select onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'fontSize', this.value)" title="僅調整此筆事由的字體大小" class="w-24 border p-1.5 text-xs font-bold rounded bg-white text-slate-700 cursor-pointer">
+                                <option value="" ${curFs === '' ? 'selected' : ''}>事由:自動</option>
                                 <option value="12.5" ${curFs === '12.5' ? 'selected' : ''}>標準 12.5px</option>
                                 <option value="11" ${curFs === '11' ? 'selected' : ''}>略小 11px</option>
                                 <option value="10" ${curFs === '10' ? 'selected' : ''}>小字 10px</option>
                                 <option value="9.5" ${curFs === '9.5' ? 'selected' : ''}>極小 9.5px</option>
                             </select>
-                            <input type="text" value="${escHtml(r.remarks)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'remarks', this.value)" placeholder="備註" class="flex-1 min-w-0 border p-1.5 text-sm rounded">
-                            <button type="button" onclick="removeTempRecord(${wIdx}, ${i}, ${idx})" class="text-red-500 font-bold px-2">✕</button>
+                            <input type="text" value="${escHtml(r.remarks)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'remarks', this.value)" placeholder="備註" class="flex-1 min-w-[110px] border p-1.5 text-sm rounded">
+                            <select onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'remarkFontSize', this.value)" title="僅調整此筆小備註 (└ ...) 的字體大小" class="w-24 border p-1.5 text-xs font-bold rounded bg-white text-slate-600 cursor-pointer">
+                                <option value="" ${curRmkFs === '' ? 'selected' : ''}>備註:10.5px</option>
+                                <option value="11.5" ${curRmkFs === '11.5' ? 'selected' : ''}>略大 11.5px</option>
+                                <option value="9.5" ${curRmkFs === '9.5' ? 'selected' : ''}>小字 9.5px</option>
+                                <option value="8.5" ${curRmkFs === '8.5' ? 'selected' : ''}>極小 8.5px</option>
+                            </select>
+                            <button type="button" onclick="removeTempRecord(${wIdx}, ${i}, ${idx})" class="text-red-500 font-bold px-1.5">✕</button>
                         </div>`;
                     });
                 }
@@ -3020,6 +3072,19 @@
                 w.dayNotes[i] = e.target.value;
                 triggerDayNotesSync(sem, w);
             });
+            if (getEl(`note-color-${i}`)) {
+                getEl(`note-color-${i}`).addEventListener('click', () => {
+                    const w = weeksList[activeDayNoteWeekIdx];
+                    if (!w) return;
+                    const sem = getEl('input-semester').value;
+                    if (!w.dayNotes.dayColors) w.dayNotes.dayColors = {};
+                    const cur = w.dayNotes.dayColors[i] || 'red';
+                    const next = DAY_NOTE_COLOR_ORDER[(DAY_NOTE_COLOR_ORDER.indexOf(cur) + 1) % DAY_NOTE_COLOR_ORDER.length];
+                    w.dayNotes.dayColors[i] = next;
+                    updateDayColorBtnUI(`note-color-${i}`, next, 'red');
+                    triggerDayNotesSync(sem, w);
+                });
+            }
             if (getEl(`pnote-day-${i}`)) {
                 getEl(`pnote-day-${i}`).addEventListener('input', (e) => {
                     const w = weeksList[activeDayNoteWeekIdx];
@@ -3029,6 +3094,21 @@
                     if (!w.dayNotes.personalNotes) w.dayNotes.personalNotes = {};
                     if (!w.dayNotes.personalNotes[seat]) w.dayNotes.personalNotes[seat] = { 1: '', 2: '', 3: '', 4: '', 5: '' };
                     w.dayNotes.personalNotes[seat][i] = e.target.value;
+                    triggerDayNotesSync(sem, w);
+                });
+            }
+            if (getEl(`pnote-color-${i}`)) {
+                getEl(`pnote-color-${i}`).addEventListener('click', () => {
+                    const w = weeksList[activeDayNoteWeekIdx];
+                    const seat = getEl('input-seat') ? getEl('input-seat').value : '';
+                    if (!w || !seat) return;
+                    const sem = getEl('input-semester').value;
+                    if (!w.dayNotes.personalColors) w.dayNotes.personalColors = {};
+                    if (!w.dayNotes.personalColors[seat]) w.dayNotes.personalColors[seat] = {};
+                    const cur = w.dayNotes.personalColors[seat][i] || 'amber';
+                    const next = DAY_NOTE_COLOR_ORDER[(DAY_NOTE_COLOR_ORDER.indexOf(cur) + 1) % DAY_NOTE_COLOR_ORDER.length];
+                    w.dayNotes.personalColors[seat][i] = next;
+                    updateDayColorBtnUI(`pnote-color-${i}`, next, 'amber');
                     triggerDayNotesSync(sem, w);
                 });
             }
