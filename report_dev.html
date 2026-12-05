@@ -107,9 +107,9 @@
 
         /* ================================================================ */
 
-        .record-item { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 4px; font-size: 13px; line-height: 1.35; align-items: baseline; }
-        .record-item .desc { flex: 1 1 auto; min-width: 0; text-align: left; }
-        .record-item .score { flex: 0 0 auto; white-space: nowrap; text-align: right; font-family: 'Comfortaa', sans-serif; font-weight: 700; }
+        .record-item { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; line-height: 1.35; align-items: flex-start; }
+        .record-item .desc { width: 80%; text-align: left; }
+        .record-item .score { width: 20%; text-align: right; font-family: 'Comfortaa', sans-serif; font-weight: 700; white-space: nowrap; }
         
         .theme-bw .info-card { background-color: #f3f4f6; border: 2px solid #374151; color: #111827; border-radius: 8px; box-shadow: 3px 3px 0px rgba(55, 65, 81, 0.2); }
         .theme-bw .stat-box { border: 2px dashed #9ca3af; background-color: #ffffff; border-radius: 6px; }
@@ -475,15 +475,14 @@
                         </div>
                     </div>
 
-                    <!-- 每日計點紀錄字體設定（支援「長事由自動縮小防換行」＋「手動固定字級」） -->
+                    <!-- 長事由自動縮字設定（只縮小超過 9 字的長項目，其餘正常項目維持 12.5px 不動；單筆可在「微調各週資料」個別指定） -->
                     <div class="mt-2 pt-2 border-t border-indigo-200/70 flex items-center justify-between gap-2">
-                        <label for="input-record-font-size" class="text-[10.5px] font-bold text-indigo-800 whitespace-nowrap">每日紀錄字體</label>
+                        <label for="input-record-font-size" class="text-[10.5px] font-bold text-indigo-800 whitespace-nowrap" title="僅縮小過長事由，其餘維持 12.5px；也可於「微調各週資料」針對單筆設定字體">長事由縮字</label>
                         <select id="input-record-font-size" class="flex-1 min-w-0 px-2 py-1 border border-indigo-200 rounded-lg text-[11px] font-bold text-indigo-900 bg-white outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer">
-                            <option value="auto">自動（長事由自動縮小防換行）</option>
-                            <option value="12.5">標準 (12.5px)</option>
-                            <option value="11.5">偏小 (11.5px)</option>
-                            <option value="10.5">緊湊 (10.5px)</option>
-                            <option value="9.5">極小 (9.5px)</option>
+                            <option value="auto">自動縮小為 10px（其餘維持標準）</option>
+                            <option value="10.5">長事由縮為 10.5px（其餘不變）</option>
+                            <option value="9.5">長事由縮為 9.5px（其餘不變）</option>
+                            <option value="off">關閉（全部維持 12.5px）</option>
                         </select>
                     </div>
 
@@ -916,7 +915,11 @@
         if (lp.sigHeight && getEl('input-signature-height')) getEl('input-signature-height').value = lp.sigHeight;
         if (lp.showLottery !== undefined && getEl('input-show-lottery')) getEl('input-show-lottery').checked = !!lp.showLottery;
         if (lp.lotteryCost && getEl('input-lottery-cost')) getEl('input-lottery-cost').value = lp.lotteryCost;
-        if (lp.recordFontSize && getEl('input-record-font-size')) getEl('input-record-font-size').value = lp.recordFontSize;
+        if (lp.recordFontSize && getEl('input-record-font-size')) {
+            const rfsEl = getEl('input-record-font-size');
+            const validVals = Array.from(rfsEl.options).map(o => o.value);
+            rfsEl.value = validVals.includes(lp.recordFontSize) ? lp.recordFontSize : 'auto';
+        }
         applyLayoutLockUI(!!lp.locked);
     }
 
@@ -2016,34 +2019,38 @@
             if (i === 3 && !st.hasRecord) {
                 rowCells += `<div class="flex items-center justify-center h-full opacity-40 py-1"><span class="adjust-baseline text-slate-400 font-bold text-xs">本週無加扣分紀錄 👍</span></div>`;
             }
-            const recFontMode = getEl('input-record-font-size') ? getEl('input-record-font-size').value : 'auto';
-            const getRecordDescStyle = (text) => {
-                if (recFontMode !== 'auto') {
-                    const sz = parseFloat(recFontMode) || 12.5;
-                    const ls = sz <= 10.5 ? 'letter-spacing:-0.02em;' : '';
-                    return `font-size:${sz}px;${ls}`;
+            const longFontMode = getEl('input-record-font-size') ? getEl('input-record-font-size').value : 'auto';
+            const getRecordDescStyle = (rec) => {
+                // 1. 優先採用老師在「微調各週資料」針對此筆紀錄手動指定的字體大小（只影響該筆，其他完全不變！）
+                if (rec && rec.fontSize && String(rec.fontSize).trim() !== '') {
+                    const customSz = parseFloat(rec.fontSize);
+                    if (!isNaN(customSz)) {
+                        const ls = customSz <= 10.5 ? 'letter-spacing:-0.02em;' : '';
+                        return `font-size:${customSz}px;${ls}`;
+                    }
                 }
-                // 自動智慧縮字：計算等效全形字數（中文算 1、英數算 0.55），讓「回條超過繳交期限未繳交」等長事由自動縮字維持單行不換行！
+                // 2. 若未手動指定，則僅針對超過 9.5 個全形字的長事由自動縮小（在固定 80% 欄寬內不換行），短項目一律維持原本 12.5px
+                if (longFontMode === 'off') return 'font-size:12.5px;';
                 let effLen = 0;
-                for (const ch of String(text || '')) {
+                for (const ch of String((rec && rec.reason) || '')) {
                     effLen += /[\x00-\xff]/.test(ch) ? 0.55 : 1;
                 }
-                if (effLen > 13.5) return 'font-size:9.5px;letter-spacing:-0.03em;';
-                if (effLen > 11.5) return 'font-size:10px;letter-spacing:-0.03em;';
-                if (effLen > 9.5) return 'font-size:11px;letter-spacing:-0.02em;';
+                if (effLen > 9.5) {
+                    const baseLongSz = (longFontMode === 'auto') ? 10 : (parseFloat(longFontMode) || 10);
+                    const finalSz = effLen > 12 ? Math.min(baseLongSz, 9.5) : baseLongSz;
+                    return `font-size:${finalSz}px;letter-spacing:-0.02em;`;
+                }
                 return 'font-size:12.5px;';
             };
-            const recScoreSize = recFontMode === 'auto' ? '12.5px' : `${Math.min(13, Math.max(10.5, (parseFloat(recFontMode) || 12.5) + 0.5))}px`;
-            const recRemarkSize = recFontMode === 'auto' ? '10.5px' : `${Math.max(9, (parseFloat(recFontMode) || 12.5) - 1.5)}px`;
 
             (st.records[i] || []).forEach(r => {
                 const color = r.points > 0 ? 'text-emerald-600' : 'text-red-600';
                 const sign = r.points > 0 ? '+' : '';
-                const descStyle = getRecordDescStyle(r.reason);
-                rowCells += `<div class="record-item"><span class="adjust-baseline desc font-medium text-slate-800 whitespace-pre-wrap" style="${descStyle}">${escHtml(r.reason)}</span><span class="auto-width-force adjust-baseline score ${color}" style="font-size:${recScoreSize};">${sign}${r.points}</span></div>`;
+                const descStyle = getRecordDescStyle(r);
+                rowCells += `<div class="record-item items-start"><span class="adjust-baseline desc font-medium text-slate-800 whitespace-pre-wrap" style="${descStyle}">${escHtml(r.reason)}</span><span class="auto-width-force adjust-baseline score text-[13px] ${color}">${sign}${r.points}</span></div>`;
                 if (r.remarks) {
                     const formatted = String(r.remarks).split('\n').map(line => `└ ${escHtml(line)}`).join('\n');
-                    rowCells += `<div class="adjust-baseline text-gray-500 whitespace-pre-wrap mt-0 pt-0 leading-snug mb-[4px] text-left" style="font-size:${recRemarkSize};">${formatted}</div>`;
+                    rowCells += `<div class="adjust-baseline text-[10.5px] text-gray-500 whitespace-pre-wrap mt-0 pt-0 leading-snug mb-[4px] text-left">${formatted}</div>`;
                 }
             });
             rowCells += '</td>';
@@ -2372,10 +2379,18 @@
                     html += `<div class="text-xs text-gray-400 text-center py-1">無紀錄</div>`;
                 } else {
                     recObj[i].forEach((r, idx) => {
+                        const curFs = String(r.fontSize || '');
                         html += `<div class="flex gap-2 mb-1.5 items-center bg-gray-50 p-2 rounded-lg">
-                            <input type="text" value="${escHtml(r.reason)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'reason', this.value)" class="flex-1 border p-1.5 text-sm rounded">
-                            <input type="number" step="0.5" value="${r.points}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'points', this.value)" class="w-20 border p-1.5 text-sm rounded text-center font-bold">
-                            <input type="text" value="${escHtml(r.remarks)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'remarks', this.value)" placeholder="備註" class="flex-1 border p-1.5 text-sm rounded">
+                            <input type="text" value="${escHtml(r.reason)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'reason', this.value)" class="flex-1 min-w-0 border p-1.5 text-sm rounded">
+                            <input type="number" step="0.5" value="${r.points}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'points', this.value)" class="w-16 border p-1.5 text-sm rounded text-center font-bold">
+                            <select onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'fontSize', this.value)" title="僅調整此筆紀錄的字體大小" class="w-24 border p-1.5 text-xs font-bold rounded bg-white text-slate-700 cursor-pointer">
+                                <option value="" ${curFs === '' ? 'selected' : ''}>字體:自動</option>
+                                <option value="12.5" ${curFs === '12.5' ? 'selected' : ''}>標準 12.5px</option>
+                                <option value="11" ${curFs === '11' ? 'selected' : ''}>略小 11px</option>
+                                <option value="10" ${curFs === '10' ? 'selected' : ''}>小字 10px</option>
+                                <option value="9.5" ${curFs === '9.5' ? 'selected' : ''}>極小 9.5px</option>
+                            </select>
+                            <input type="text" value="${escHtml(r.remarks)}" onchange="updateTempRecord(${wIdx}, ${i}, ${idx}, 'remarks', this.value)" placeholder="備註" class="flex-1 min-w-0 border p-1.5 text-sm rounded">
                             <button type="button" onclick="removeTempRecord(${wIdx}, ${i}, ${idx})" class="text-red-500 font-bold px-2">✕</button>
                         </div>`;
                     });
