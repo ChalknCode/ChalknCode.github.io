@@ -9,7 +9,36 @@ document.addEventListener('DOMContentLoaded', () => {
     let chartMode = 'class'; // 'class' or 'school'
     let schoolAvgSubmode = 'interval'; // 'interval' or 'cumulative' – only used when chartMode==='school' and isAvg
     let radarMode = 'class'; // 'class' or 'school'
+    const API_URL = (typeof window !== 'undefined' && window.DEV_API_URL) ? window.DEV_API_URL : CONFIG.API_URL;
     const examCache = {};
+    const examPromiseCache = {};
+
+    function fetchExamDataCached(examName) {
+        if (!examName || !currentStudent) return Promise.resolve(null);
+        if (examCache[examName]) return Promise.resolve(examCache[examName]);
+        if (examPromiseCache[examName]) return examPromiseCache[examName];
+
+        const p = fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'getMajorExamData', examName: examName, seatNo: currentStudent.seatNo })
+        })
+        .then(r => r.json())
+        .then(res => {
+            delete examPromiseCache[examName];
+            if (res && !res.error && res.status !== 'error') {
+                examCache[examName] = res;
+            }
+            return res;
+        })
+        .catch(err => {
+            delete examPromiseCache[examName];
+            console.error('讀取段考失敗:', examName, err);
+            return null;
+        });
+
+        examPromiseCache[examName] = p;
+        return p;
+    }
 
     function parseRawScore(val) {
         if (val === undefined || val === null || val === '') {
@@ -165,8 +194,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!rawSeatNo || !idNumber) return;
 
         let seatNo = rawSeatNo;
-        if (rawSeatNo.length >= 4 && rawSeatNo.startsWith('805')) {
-            seatNo = parseInt(rawSeatNo.replace('805', ''), 10).toString(); 
+        if (/^\d{4,5}$/.test(rawSeatNo)) {
+            // 自動相容 70501 / 80501 / 90501（或 4 碼如 8051）→ 取末兩碼（或 4 碼時取末一碼）轉座號
+            const seatPart = rawSeatNo.length === 5 ? rawSeatNo.slice(-2) : rawSeatNo.slice(-1);
+            seatNo = parseInt(seatPart, 10).toString();
         } else if (!isNaN(rawSeatNo)) {
             seatNo = parseInt(rawSeatNo, 10).toString();
         }
@@ -180,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loginError.classList.add('dev-hidden');
 
         try {
-            const response = await fetch(CONFIG.API_URL, {
+            const response = await fetch(API_URL, {
                 method: 'POST',
                 body: JSON.stringify({
                     action: 'getStudentData',
@@ -214,6 +245,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             currentStudent = data;
             _savedIdNumber = idNumber; // 儲存供備忘錄使用
+
+            // 清空舊快取，若後端已在登入時一併回傳 examDataMap 則直接寫入快取（0 額外網路請求，圖表秒開）
+            Object.keys(examCache).forEach(k => delete examCache[k]);
+            Object.keys(examPromiseCache).forEach(k => delete examPromiseCache[k]);
+            if (data.examDataMap && typeof data.examDataMap === 'object') {
+                Object.keys(data.examDataMap).forEach(k => {
+                    if (data.examDataMap[k] && !data.examDataMap[k].error) {
+                        examCache[k] = data.examDataMap[k];
+                    }
+                });
+            }
             
             const btnLife = document.getElementById('btn-life');
             const btnExam = document.getElementById('btn-exam');
@@ -255,6 +297,16 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('studentName').textContent = currentStudent.name || '';
         document.getElementById('studentClass').textContent = currentStudent.className || '';
         document.getElementById('studentSeatNo').textContent = currentStudent.seatNo || '';
+
+        if (currentStudent.semesterName) {
+            const semEl = document.getElementById('semesterInfo');
+            if (semEl) semEl.textContent = currentStudent.semesterName;
+        }
+        if (currentStudent.className) {
+            document.title = `${currentStudent.className} 學生查詢系統`;
+            const headerH1 = document.querySelector('header h1');
+            if (headerH1) headerH1.textContent = `${currentStudent.className} 學生查詢系統`;
+        }
 
         if (currentStudent.availableExams && currentStudent.availableExams.length > 0) {
             const defaultExam = getPreferredDefaultExam(currentStudent.availableExams);
@@ -312,7 +364,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.disabled = true;
                 if (text) text.textContent = '儲存中...';
                 try {
-                    const response = await fetch(CONFIG.API_URL, {
+                    const response = await fetch(API_URL, {
                         method: 'POST',
                         body: JSON.stringify({
                             action: 'saveMemo',
@@ -354,17 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if(radarCanvas) radarCanvas.style.opacity = '0.3';
 
         try {
-            let data = examCache[examName];
-            if (!data) {
-                const response = await fetch(CONFIG.API_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ action: 'getMajorExamData', examName, seatNo: currentStudent.seatNo })
-                });
-                data = await response.json();
-                if (!data.error && data.status !== 'error') {
-                    examCache[examName] = data;
-                }
-            }
+            let data = await fetchExamDataCached(examName);
 
             // 🌟 轉學生防呆機制：若查無該學生於此段考之成績，自動排除該選項並換至有資料的段考
             if (data && (data.error || data.status === 'error')) {
@@ -381,28 +423,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
             currentExamData = data;
 
-            // 自動查找前一次段考（根據時間軸排序的上一場）
+            // 自動查找前一次段考（根據時間軸排序的上一場；若後端關閉顯示進退步則略過）
             const exams = currentStudent.availableExams || [];
             const currIdx = exams.indexOf(examName);
-            if (currIdx > 0) {
+            if (currentStudent.showProgress !== false && currIdx > 0) {
                 const prevExamName = exams[currIdx - 1];
                 if (examCache[prevExamName]) {
                     prevExamData = examCache[prevExamName];
                 } else {
                     prevExamData = null;
-                    // 背景預先載入前一次段考，載入完成後自動重繪表格以帶出進退步
-                    fetch(CONFIG.API_URL, {
-                        method: 'POST',
-                        body: JSON.stringify({ action: 'getMajorExamData', examName: prevExamName, seatNo: currentStudent.seatNo })
-                    }).then(r => r.json()).then(pData => {
+                    // 背景預先載入前一次段考，與折線圖共用 Promise 不重複請求
+                    fetchExamDataCached(prevExamName).then(pData => {
                         if (pData && !pData.error && pData.status !== 'error') {
-                            examCache[prevExamName] = pData;
                             if (currentExamData && currentExamData.sheetName === examName) {
                                 prevExamData = pData;
                                 renderExamContent();
                             }
                         }
-                    }).catch(console.error);
+                    });
                 }
             } else {
                 prevExamData = null;
@@ -595,7 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const displayAvg = chartMode === 'class' ? classAvg : schoolAvg;
 
             let diffHtml = '';
-            if (prevExamData && !prevExamData.error && prevExamData.status !== 'error') {
+            if (currentStudent?.showProgress !== false && prevExamData && !prevExamData.error && prevExamData.status !== 'error') {
                 const prev = getSubjectScore(prevExamData, subj);
                 const currNum = parsedSubjScore.isValid ? parsedSubjScore.num : Number(rawScore);
                 const prevNum = Number(prev);
@@ -1039,14 +1077,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const exams = currentStudent.availableExams;
         
-        // 為了確保和雷達圖的分數來源完全一致，我們直接往後端拉取所有的段考成績
-        // 若已載入過 currentExamData，可以減少一次 request，但最穩的是全部平行拉取
-        const promises = exams.map(examName => {
-            return fetch(CONFIG.API_URL, {
-                method: 'POST',
-                body: JSON.stringify({ action: 'getMajorExamData', examName: examName, seatNo: currentStudent.seatNo })
-            }).then(res => res.json()).catch(err => null);
-        });
+        // 共用快取與 Promise，若後端登入時已預載 examDataMap 則直接 0 延遲完成，否則也不會與 loadExamData 重複發請求
+        const promises = exams.map(examName => fetchExamDataCached(examName));
 
         // 在畫面上可以先顯示個 loading
         const ctx = canvas.getContext('2d');
