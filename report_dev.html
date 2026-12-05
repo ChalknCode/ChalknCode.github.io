@@ -107,9 +107,9 @@
 
         /* ================================================================ */
 
-        .record-item { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; line-height: 1.35; align-items: flex-start; }
-        .record-item .desc { width: 80%; text-align: left; }
-        .record-item .score { width: 20%; text-align: right; font-family: 'Comfortaa', sans-serif; font-weight: 700; }
+        .record-item { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 4px; font-size: 13px; line-height: 1.35; align-items: baseline; }
+        .record-item .desc { flex: 1 1 auto; min-width: 0; text-align: left; }
+        .record-item .score { flex: 0 0 auto; white-space: nowrap; text-align: right; font-family: 'Comfortaa', sans-serif; font-weight: 700; }
         
         .theme-bw .info-card { background-color: #f3f4f6; border: 2px solid #374151; color: #111827; border-radius: 8px; box-shadow: 3px 3px 0px rgba(55, 65, 81, 0.2); }
         .theme-bw .stat-box { border: 2px dashed #9ca3af; background-color: #ffffff; border-radius: 6px; }
@@ -136,8 +136,8 @@
         .loader { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 3px solid #fff; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* 修復 Tailwind Preflight (img { display: block; vertical-align: middle; }) 導致 html2canvas 測量字體基線時整頁文字下沉的 Bug */
-        img { display: inline-block; vertical-align: baseline; }
+        /* 徹底根治 Tailwind CDN 動態插入 img { display: block; vertical-align: middle; } 導致 html2canvas 基線探針 (document.body > div > img) 量測失準而整頁文字下沉的 Bug */
+        html body > div > img { display: inline !important; vertical-align: baseline !important; }
 
         /* 防止 modern-screenshot 複製 getComputedStyle 的固定像素寬度後在 SVG <foreignObject> 內造成單行標題或日期異常折行 */
         .auto-width-force {
@@ -473,6 +473,18 @@
                         <div class="flex items-center">
                             <input type="number" id="input-signature-height" value="140" min="50" max="400" step="10" class="layout-pref-input w-full px-2 py-1 border border-indigo-200 rounded-lg text-center text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-indigo-400 shadow-sm">
                         </div>
+                    </div>
+
+                    <!-- 每日計點紀錄字體設定（支援「長事由自動縮小防換行」＋「手動固定字級」） -->
+                    <div class="mt-2 pt-2 border-t border-indigo-200/70 flex items-center justify-between gap-2">
+                        <label for="input-record-font-size" class="text-[10.5px] font-bold text-indigo-800 whitespace-nowrap">每日紀錄字體</label>
+                        <select id="input-record-font-size" class="flex-1 min-w-0 px-2 py-1 border border-indigo-200 rounded-lg text-[11px] font-bold text-indigo-900 bg-white outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer">
+                            <option value="auto">自動（長事由自動縮小防換行）</option>
+                            <option value="12.5">標準 (12.5px)</option>
+                            <option value="11.5">偏小 (11.5px)</option>
+                            <option value="10.5">緊湊 (10.5px)</option>
+                            <option value="9.5">極小 (9.5px)</option>
+                        </select>
                     </div>
 
                     <!-- 抽獎點數與獎項小區塊開關（不受比例鎖定限制，可隨時一鍵顯示/隱藏） -->
@@ -876,6 +888,7 @@
                 sigHeight: getEl('input-signature-height') ? getEl('input-signature-height').value : '140',
                 showLottery: getEl('input-show-lottery') ? getEl('input-show-lottery').checked : true,
                 lotteryCost: getEl('input-lottery-cost') ? getEl('input-lottery-cost').value : '40',
+                recordFontSize: getEl('input-record-font-size') ? getEl('input-record-font-size').value : 'auto',
                 locked: nextLocked
             };
             localStorage.setItem(LAYOUT_PREFS_KEY, JSON.stringify(prefs));
@@ -903,6 +916,7 @@
         if (lp.sigHeight && getEl('input-signature-height')) getEl('input-signature-height').value = lp.sigHeight;
         if (lp.showLottery !== undefined && getEl('input-show-lottery')) getEl('input-show-lottery').checked = !!lp.showLottery;
         if (lp.lotteryCost && getEl('input-lottery-cost')) getEl('input-lottery-cost').value = lp.lotteryCost;
+        if (lp.recordFontSize && getEl('input-record-font-size')) getEl('input-record-font-size').value = lp.recordFontSize;
         applyLayoutLockUI(!!lp.locked);
     }
 
@@ -2002,13 +2016,34 @@
             if (i === 3 && !st.hasRecord) {
                 rowCells += `<div class="flex items-center justify-center h-full opacity-40 py-1"><span class="adjust-baseline text-slate-400 font-bold text-xs">本週無加扣分紀錄 👍</span></div>`;
             }
+            const recFontMode = getEl('input-record-font-size') ? getEl('input-record-font-size').value : 'auto';
+            const getRecordDescStyle = (text) => {
+                if (recFontMode !== 'auto') {
+                    const sz = parseFloat(recFontMode) || 12.5;
+                    const ls = sz <= 10.5 ? 'letter-spacing:-0.02em;' : '';
+                    return `font-size:${sz}px;${ls}`;
+                }
+                // 自動智慧縮字：計算等效全形字數（中文算 1、英數算 0.55），讓「回條超過繳交期限未繳交」等長事由自動縮字維持單行不換行！
+                let effLen = 0;
+                for (const ch of String(text || '')) {
+                    effLen += /[\x00-\xff]/.test(ch) ? 0.55 : 1;
+                }
+                if (effLen > 13.5) return 'font-size:9.5px;letter-spacing:-0.03em;';
+                if (effLen > 11.5) return 'font-size:10px;letter-spacing:-0.03em;';
+                if (effLen > 9.5) return 'font-size:11px;letter-spacing:-0.02em;';
+                return 'font-size:12.5px;';
+            };
+            const recScoreSize = recFontMode === 'auto' ? '12.5px' : `${Math.min(13, Math.max(10.5, (parseFloat(recFontMode) || 12.5) + 0.5))}px`;
+            const recRemarkSize = recFontMode === 'auto' ? '10.5px' : `${Math.max(9, (parseFloat(recFontMode) || 12.5) - 1.5)}px`;
+
             (st.records[i] || []).forEach(r => {
                 const color = r.points > 0 ? 'text-emerald-600' : 'text-red-600';
                 const sign = r.points > 0 ? '+' : '';
-                rowCells += `<div class="record-item items-start"><span class="adjust-baseline desc text-[12.5px] font-medium text-slate-800 whitespace-pre-wrap">${escHtml(r.reason)}</span><span class="auto-width-force adjust-baseline score text-[13px] ${color}">${sign}${r.points}</span></div>`;
+                const descStyle = getRecordDescStyle(r.reason);
+                rowCells += `<div class="record-item"><span class="adjust-baseline desc font-medium text-slate-800 whitespace-pre-wrap" style="${descStyle}">${escHtml(r.reason)}</span><span class="auto-width-force adjust-baseline score ${color}" style="font-size:${recScoreSize};">${sign}${r.points}</span></div>`;
                 if (r.remarks) {
                     const formatted = String(r.remarks).split('\n').map(line => `└ ${escHtml(line)}`).join('\n');
-                    rowCells += `<div class="adjust-baseline text-[10.5px] text-gray-500 whitespace-pre-wrap mt-0 pt-0 leading-snug mb-[4px] text-left">${formatted}</div>`;
+                    rowCells += `<div class="adjust-baseline text-gray-500 whitespace-pre-wrap mt-0 pt-0 leading-snug mb-[4px] text-left" style="font-size:${recRemarkSize};">${formatted}</div>`;
                 }
             });
             rowCells += '</td>';
@@ -2174,7 +2209,7 @@
                         <div class="auto-width-force adjust-baseline text-[11.5px] font-extrabold text-slate-800 leading-tight">可抽獎點數</div>
                         <div class="auto-width-force adjust-baseline text-[10.5px] mt-0.5 leading-tight ${subHintClass}">${subHintText}</div>
                     </div>
-                    <div class="text-right auto-width-force">
+                    <div class="text-right auto-width-force flex flex-col items-end gap-1">
                         <div class="auto-width-force adjust-baseline text-xl font-black font-comfortaa leading-none ${ptsColor}">${avail}</div>
                         <div>${badgeHtml}</div>
                     </div>
@@ -2635,6 +2670,14 @@
         // 直接使用主頁面已完整載入的 Google Fonts（霞鶩文楷 LXGW WenKai TC、圓體 Comfortaa、思源黑體），
         // 100% 解決 Safari/Chrome 在 SVG <foreignObject> 中不套用網路字型、以及鎖死 <span> 寬度造成莫名斷行的問題！
         if (typeof html2canvas === 'function') {
+            // ★ 關鍵根治：html2canvas 的 FontMetrics 基線探針是掛在「主文件 document.body」底下！
+            // Tailwind CDN 執行時會在 <head> 最後面注入 img { display: block; vertical-align: middle; }，
+            // 因此必須在呼叫 html2canvas 前，於「主文件 document.head 最末端」動態加上最高優先權的探針修正樣式，
+            // 才能 100% 根治文字下沉 5px（包含座號姓名、未收聯絡簿、37.3 累積中重疊等問題）！
+            const mainFixStyle = document.createElement('style');
+            mainFixStyle.id = 'h2c-main-baseline-fix';
+            mainFixStyle.textContent = 'html body > div > img { display: inline !important; vertical-align: baseline !important; }';
+            document.head.appendChild(mainFixStyle);
             try {
                 return await html2canvas(node, {
                     scale: scale,
@@ -2643,13 +2686,8 @@
                     backgroundColor: '#ffffff',
                     onclone: (clonedDoc) => {
                         const s = clonedDoc.createElement('style');
-                        // 精準覆寫 Tailwind Preflight 對 <img> 的 display:block / vertical-align:middle，
-                        // 讓 html2canvas 內部基線探針 (body > div > img) 回到原生瀏覽器預設值，徹底根治文字下沉，
-                        // 同時不干擾「導師的話」內嵌圖片的置中/文繞圖排版！
                         s.textContent = `
-                            img { display: inline-block; vertical-align: baseline; }
-                            svg { display: inline-block; vertical-align: middle; }
-                            body > div > img { display: inline !important; vertical-align: baseline !important; }
+                            html body > div > img { display: inline !important; vertical-align: baseline !important; }
                             .teacher-rich-content, .teacher-rich-content * { font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif !important; }
                         `;
                         clonedDoc.head.appendChild(s);
@@ -2657,6 +2695,8 @@
                 });
             } catch (err) {
                 console.warn('html2canvas 渲染失敗，切換至 modern-screenshot 備援：', err);
+            } finally {
+                mainFixStyle.remove();
             }
         }
 
@@ -2911,6 +2951,9 @@
         }
         if (getEl('input-lottery-cost')) {
             getEl('input-lottery-cost').addEventListener('input', () => { updatePreview(); saveLayoutPrefs(); });
+        }
+        if (getEl('input-record-font-size')) {
+            getEl('input-record-font-size').addEventListener('change', () => { updatePreview(); saveLayoutPrefs(); });
         }
 
         if (getEl('btn-confirm-layout')) {
