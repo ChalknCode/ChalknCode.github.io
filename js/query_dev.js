@@ -9,6 +9,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let chartMode = 'class'; // 'class' or 'school'
     let schoolAvgSubmode = 'interval'; // 'interval' or 'cumulative' – only used when chartMode==='school' and isAvg
     let radarMode = 'class'; // 'class' or 'school'
+    function shouldShowProgress(examName) {
+        if (!currentStudent) return true;
+        if (currentStudent.examProgressMap && examName && Object.prototype.hasOwnProperty.call(currentStudent.examProgressMap, examName)) {
+            return currentStudent.examProgressMap[examName] === true;
+        }
+        return currentStudent.showProgress !== false;
+    }
+
     const API_URL = (typeof window !== 'undefined' && window.DEV_API_URL) ? window.DEV_API_URL : CONFIG.API_URL;
     const examCache = {};
     const examPromiseCache = {};
@@ -423,10 +431,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             currentExamData = data;
 
-            // 自動查找前一次段考（根據時間軸排序的上一場；若後端關閉顯示進退步則略過）
+            // 自動查找前一次段考（根據時間軸排序的上一場；若「段考設定」該場未勾選顯示進退步則略過）
             const exams = currentStudent.availableExams || [];
             const currIdx = exams.indexOf(examName);
-            if (currentStudent.showProgress !== false && currIdx > 0) {
+            if (shouldShowProgress(examName) && currIdx > 0) {
                 const prevExamName = exams[currIdx - 1];
                 if (examCache[prevExamName]) {
                     prevExamData = examCache[prevExamName];
@@ -633,7 +641,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const displayAvg = chartMode === 'class' ? classAvg : schoolAvg;
 
             let diffHtml = '';
-            if (currentStudent?.showProgress !== false && prevExamData && !prevExamData.error && prevExamData.status !== 'error') {
+            if (shouldShowProgress(currentExamData.sheetName) && prevExamData && !prevExamData.error && prevExamData.status !== 'error') {
                 const prev = getSubjectScore(prevExamData, subj);
                 const currNum = parsedSubjScore.isValid ? parsedSubjScore.num : Number(rawScore);
                 const prevNum = Number(prev);
